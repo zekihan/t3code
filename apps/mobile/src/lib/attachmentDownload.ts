@@ -1,3 +1,4 @@
+import { transferWithClientCertificate } from "./clientCertificates";
 import type { ChatFileAttachment } from "@t3tools/contracts/chatAttachment";
 import * as Schema from "effect/Schema";
 import type { Directory, File as ExpoFile } from "expo-file-system";
@@ -254,10 +255,16 @@ export async function openAttachmentInViewer(input: {
   try {
     if (/^(file|content):/.test(input.uri)) {
       await new File(input.uri).copy(cached.file);
-    } else if (input.webLink) {
-      await downloadWebLink(input.uri, cached.file, input.signal);
     } else {
-      await File.downloadFileAsync(input.uri, cached.file, { signal: input.signal });
+      const transferred = await transferWithClientCertificate({
+        url: input.uri,
+        fileUri: cached.file.uri,
+        signal: input.signal,
+      });
+      if (transferred === null) {
+        if (input.webLink) await downloadWebLink(input.uri, cached.file, input.signal);
+        else await File.downloadFileAsync(input.uri, cached.file, { signal: input.signal });
+      }
     }
     if (input.signal.aborted) return;
     const endHandoff = beginForegroundHandoff();
@@ -321,7 +328,13 @@ export async function downloadAttachmentForPreview(input: {
         await cached.file.write(Uint8Array.from(bytes));
       }
     } else {
-      await File.downloadFileAsync(input.url, cached.file, { signal: input.signal });
+      const transferred = await transferWithClientCertificate({
+        url: input.url,
+        fileUri: cached.file.uri,
+        signal: input.signal,
+      });
+      if (transferred === null)
+        await File.downloadFileAsync(input.url, cached.file, { signal: input.signal });
     }
     if (input.signal.aborted) {
       preview.dispose();
