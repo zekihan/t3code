@@ -25,6 +25,7 @@ import {
   releaseAudioSession,
 } from "../../lib/audioSession";
 import { usePlaybackAudioPlayer } from "../voice-input/usePlaybackAudioPlayer";
+import { useCertificateMediaLease } from "../mesh/useCertificateLocalUri";
 
 type PreviewProps = {
   readonly source: FilePreviewSource;
@@ -371,13 +372,17 @@ function VisibleFilePreview(
   const registry = useContext(RegistryContext);
   const local = localAttachmentPreviewAtom("attachment" in source ? source.attachment : null);
   useAtomMount(local);
+  const leaseMedia = useCertificateMediaLease();
   const resolveUri = () => {
     if ("attachment" in source) {
       return Effect.runPromise(
         AtomRegistry.getResult(registry, local, { suspendOnWaiting: true }),
       ).then(({ uri }) => ({ url: uri }));
     }
-    return "uri" in source ? Promise.resolve({ url: source.uri }) : refresh();
+    return ("uri" in source ? Promise.resolve({ url: source.uri }) : refresh()).then(
+      async (resolved) =>
+        resolved === null ? null : { ...resolved, url: await leaseMedia(resolved.url) },
+    );
   };
   const revisioned =
     resource?._tag === "media-file" ||
