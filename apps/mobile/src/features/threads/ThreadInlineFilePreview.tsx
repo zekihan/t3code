@@ -21,6 +21,7 @@ import {
   releaseAudioSession,
 } from "../../lib/audioSession";
 import { usePlaybackAudioPlayer } from "../voice-input/usePlaybackAudioPlayer";
+import { useCertificateMediaLease } from "../mesh/useCertificateLocalUri";
 
 type PreviewProps = {
   readonly source: FilePreviewSource;
@@ -272,7 +273,11 @@ function VisibleFilePreview(
     "environmentId" in source ? source.environmentId : null,
     resource,
   );
-  const resolveUri = () => ("uri" in source ? Promise.resolve({ url: source.uri }) : refresh());
+  const leaseMedia = useCertificateMediaLease();
+  const resolveUri = () =>
+    ("uri" in source ? Promise.resolve({ url: source.uri }) : refresh()).then(async (resolved) =>
+      resolved === null ? null : { ...resolved, url: await leaseMedia(resolved.url) },
+    );
   const revisioned =
     resource?._tag === "media-file" ||
     resource?._tag === "workspace-file" ||

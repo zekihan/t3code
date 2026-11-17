@@ -51,6 +51,8 @@ import { useAppearancePreferences } from "../settings/appearance/AppearancePrefe
 import { mcpAppRelayDocument } from "./mcpAppRelayDocument";
 import { useOpenLinkedThread } from "./useOpenLinkedThread";
 import { MCP_APP_INLINE_MAX_HEIGHT, mcpAppInlineHeight } from "./mcpAppSizing";
+import { McpAppUnavailable } from "../mesh/CertificateSurfaceState";
+import { useHasClientCertificate } from "../mesh/useCertificateLocalUri";
 
 const ROW_BOTTOM_MARGIN = 8;
 const PRODUCT_NAME = "T3 Code";
@@ -162,6 +164,7 @@ export function ThreadMcpApp(props: {
   const unsupported =
     bridgeMissing ||
     (appDocument === null && asset._tag === "Success" && asset.mcpAppDocumentProof === undefined);
+  const certificateBlocked = useHasClientCertificate(appDocument?.uri ?? null);
   const [generation, setGeneration] = useState(0);
   const [crashed, setCrashed] = useState(false);
   const reopenDocument = () => {
@@ -537,6 +540,8 @@ export function ThreadMcpApp(props: {
 
   // React Native draws the border inside the height, so a framed row adds it back.
   const framedHeight = app.prefersBorder === true ? height + 2 : height;
+
+  if (certificateBlocked) return <McpAppUnavailable server={app.server} />;
 
   if (presentedFullscreen) {
     return (
