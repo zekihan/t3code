@@ -12,6 +12,7 @@ import "./src/i18n/initializeI18n";
 import "expo-observe";
 import "./src/features/observability/observe";
 import { runWhenFibersWait } from "@t3tools/client-runtime/platform";
+import "./src/lib/clientCertificatesStartup";
 // Pin the splash screen and start storage/connection startup before evaluating App's UI graph.
 import { waitForEarlyStartup } from "./src/startup";
 import { registerRootComponent } from "expo";

@@ -51,6 +51,15 @@ vi.mock("../../components/ui/useBarInset", () => ({
 vi.mock("../../lib/backHandler", () => ({ useHardwareBack: () => {} }));
 vi.mock("../../lib/attachmentDownload", () => ({ downloadAttachmentForPreview: vi.fn() }));
 vi.mock("./FilePreviewFeedback", () => ({ FilePreviewLoading: () => null }));
+vi.mock("../../lib/clientCertificates", () => ({
+  selectedClientCertificate: () => null,
+  onClientCertificateChange: () => ({ remove: () => {} }),
+}));
+vi.mock("../../lib/certificateMedia", () => ({
+  certificateMediaExtension: () => ".html",
+  loadCertificateMedia: vi.fn(),
+}));
+vi.mock("../mesh/CertificateSurfaceState", () => ({ CertificateLocalUriState: () => null }));
 
 import { WorkspaceFileWebPreview } from "./WorkspaceFileWebPreview";
 
