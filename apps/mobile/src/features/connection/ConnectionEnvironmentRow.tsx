@@ -1,6 +1,10 @@
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { msg, T, useGT, useMessages } from "gt-react-native";
 import * as Dialog from "../../components/ui/Dialog";
+import { ClientCertificateField } from "../mesh/ClientCertificateField";
+import { ClientCertificateSelectAgain } from "../mesh/ClientCertificateSelectAgain";
+import { useClientCertificateStatus } from "../mesh/useClientCertificateStatus";
+import { clientCertificateSelectionMessage } from "../../lib/clientCertificateExpiry";
 import { ConnectionTraceId } from "./ConnectionTraceId";
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { hasSavedBearerRoute, hostFreezeNotice } from "@t3tools/client-runtime/connection";
@@ -85,6 +89,11 @@ export function ConnectionEnvironmentRow(props: {
     presentation,
   );
   const enabled = props.environment.isEnabled && !unsupported;
+  const certificate = useClientCertificateStatus(
+    props.environment.displayUrl,
+    connectionState.attempt,
+  );
+  const certificateProblem = enabled ? clientCertificateSelectionMessage(certificate.status) : null;
   const statusLabel = connectionStatusLabel(props.environment, m);
   const statusTraceId = enabled ? props.environment.connectionErrorTraceId : null;
   const hasConnectionFailure = enabled && props.environment.connectionError !== null;
@@ -153,7 +162,10 @@ export function ConnectionEnvironmentRow(props: {
               {props.environment.displayUrl}
             </Text>
           ) : null}
-          {diagnosis ? (
+          {certificateProblem ? (
+            <Text className="text-xs text-danger-foreground">{certificateProblem}</Text>
+          ) : null}
+          {diagnosis && !certificateProblem ? (
             <>
               <Text className="text-xs text-danger-foreground">{diagnosis.headline}</Text>
               {connectionState.attempt > 0 ? (
@@ -162,7 +174,7 @@ export function ConnectionEnvironmentRow(props: {
                 </Text>
               ) : null}
             </>
-          ) : statusLabel ? (
+          ) : statusLabel && !certificateProblem ? (
             <Text
               className={cn(
                 "text-xs",
@@ -249,6 +261,13 @@ export function ConnectionEnvironmentRow(props: {
         ) : null}
       </View>
 
+      {certificateProblem ? (
+        <ClientCertificateSelectAgain
+          url={props.environment.displayUrl}
+          onSelected={() => props.onReconnect(props.environment.environmentId)}
+        />
+      ) : null}
+
       {/* Opens in place without a resize or fade: those animations held the details back for
           about half a second on slower Android phones. */}
       {props.expanded ? (
@@ -264,15 +283,18 @@ export function ConnectionEnvironmentRow(props: {
               {gt`Managed by ${{ product: "T3 Connect" }}. Tunnel details update automatically.`}
             </Text>
           ) : (
-            <ConnectionFormField
-              label="URL"
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="url"
-              placeholder="192.168.1.100:8080"
-              value={url}
-              onChangeText={setUrl}
-            />
+            <>
+              <ConnectionFormField
+                label="URL"
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+                placeholder="192.168.1.100:8080"
+                value={url}
+                onChangeText={setUrl}
+              />
+              <ClientCertificateField host={url} />
+            </>
           )}
 
           {Platform.OS === "android" ? (

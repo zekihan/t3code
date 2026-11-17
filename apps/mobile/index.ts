@@ -6,6 +6,7 @@ import "./src/i18n/intl-polyfills";
 import "./src/features/files/text-decoder-polyfill";
 // Record errors thrown while the rest of the app loads.
 import "./src/features/observability/observe";
+import "./src/lib/clientCertificatesStartup";
 // Pin the splash screen and start storage/connection startup before evaluating App's UI graph.
 import { waitForEarlyStartup } from "./src/startup";
 import { registerRootComponent } from "expo";
