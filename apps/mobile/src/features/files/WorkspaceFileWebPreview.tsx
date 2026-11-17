@@ -22,6 +22,12 @@ import { useCutWebViewLoad } from "../../lib/useCutWebViewLoad";
 import { isPdfPreviewUri } from "../../lib/pdfPreview";
 import { webViewDecelerationRate } from "../../lib/webViewDecelerationRate";
 import { useContentTopInset } from "../../components/ui/useBarInset";
+import { CertificateLocalUriState } from "../mesh/CertificateSurfaceState";
+import {
+  certificateNavigationAllowed,
+  certificateWebViewProps,
+  useCertificateLocalUri,
+} from "../mesh/useCertificateLocalUri";
 
 interface LoadHandlers {
   readonly onLoad?: (() => void) | undefined;
@@ -73,6 +79,9 @@ function DocumentWebPreview(
   const [loadProgress, setLoadProgress] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [linkedPdf, setLinkedPdf] = useState<string | null>(null);
+  // PdfPreview already downloads a PDF through the certificate transport.
+  const local = useCertificateLocalUri(isPdfPreviewUri(props.uri) ? null : props.uri);
+  const documentUri = local.uri ?? props.uri;
   // Android ends a load that failed as well.
   const failed = useRef(false);
   const handleLoadError = (url: string, description?: string) => {
@@ -80,7 +89,7 @@ function DocumentWebPreview(
     setLoadProgress(0);
     setLoadError(description || gt`The file could not be rendered.`);
     // A page linked from the file can fail too, and must not reload the file.
-    if (!url || url.split("#", 1)[0] === props.uri.split("#", 1)[0]) props.onLoadError?.();
+    if (!url || url.split("#", 1)[0] === documentUri.split("#", 1)[0]) props.onLoadError?.();
   };
   const cutLoad = useCutWebViewLoad(handleLoadError);
 
@@ -88,6 +97,8 @@ function DocumentWebPreview(
     setLinkedPdf(null);
     return true;
   });
+
+  if (local.state !== "ready") return <CertificateLocalUriState state={local.state} />;
 
   if (isPdfPreviewUri(props.uri)) {
     return (
@@ -114,7 +125,7 @@ function DocumentWebPreview(
       <View className="flex-1" style={linkedPdf ? { display: "none" } : undefined}>
         <WebView
           source={
-            props.html == null ? { uri: props.uri } : { html: props.html, baseUrl: props.uri }
+            props.html == null ? { uri: documentUri } : { html: props.html, baseUrl: documentUri }
           }
           // react-native-webview defaults to "never", which starts the page under the header.
           contentInsetAdjustmentBehavior="automatic"
@@ -124,7 +135,9 @@ function DocumentWebPreview(
           allowsFullscreenVideo
           allowsInlineMediaPlayback
           setSupportMultipleWindows={false}
+          {...certificateWebViewProps(local)}
           onShouldStartLoadWithRequest={(request) => {
+            if (!certificateNavigationAllowed(local, request.url)) return false;
             if (request.isTopFrame !== false && isPdfPreviewUri(request.url)) {
               setLinkedPdf(request.url);
               return false;

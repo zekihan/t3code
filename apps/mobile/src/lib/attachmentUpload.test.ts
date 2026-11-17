@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   fileExists: true,
   fileReadable: true,
   checkHttpOrigin: Symbol("check-http-origin"),
+  certificateTransfer: vi.fn(),
   documentUri: "file:///documents",
   createAssetUrl: vi.fn(),
   createUploadUrl: Symbol("create-upload-url"),
@@ -86,6 +87,10 @@ vi.mock("../state/session", () => ({
 // Cuts the expo-crypto -> react-native import chain out of the test graph.
 vi.mock("./uuid", () => ({
   uuidv4: () => "uuid",
+}));
+
+vi.mock("./clientCertificates", () => ({
+  transferWithClientCertificate: mocks.certificateTransfer,
 }));
 
 vi.mock("expo-file-system", () => ({
@@ -179,6 +184,15 @@ const fileBackedImage = {
   previewUri: "file:///documents/t3-composer-attachments/photo.png",
 } as const satisfies DraftComposerAttachment;
 
+const documentPickedImage = {
+  id: "file-2",
+  type: "file",
+  name: "photo.png",
+  mimeType: "application/octet-stream",
+  sizeBytes: 3,
+  fileUri: "file:///documents/photo.png",
+} as const satisfies DraftComposerAttachment;
+
 const file = {
   id: "file-1",
   type: "file",
@@ -201,6 +215,7 @@ describe("prepareTurnAttachments", () => {
     mocks.canOperate = true;
     mocks.fileExists = true;
     mocks.fileReadable = true;
+    mocks.certificateTransfer.mockReset().mockResolvedValue(null);
     mocks.documentUri = "file:///documents";
     mocks.createAssetUrl.mockReset();
     mocks.createAssetUrl.mockImplementation((target: unknown) => target);
@@ -228,6 +243,36 @@ describe("prepareTurnAttachments", () => {
     );
     mocks.upload.mockResolvedValue({ status: 204, body: "", headers: {} });
   });
+
+  it.effect("uploads protected files through the certificate transport", () =>
+    Effect.gen(function* () {
+      mocks.certificateTransfer.mockResolvedValue({ status: 204 });
+      yield* prepare({ environmentId, attachments: [file] });
+      expect(mocks.certificateTransfer).toHaveBeenCalledWith(
+        expect.objectContaining({ upload: true, contentType: file.mimeType }),
+      );
+      expect(mocks.upload).not.toHaveBeenCalled();
+    }),
+  );
+
+  it.effect("sends the wire mime type through the certificate transport", () =>
+    Effect.gen(function* () {
+      mocks.certificateTransfer.mockResolvedValue({ status: 204 });
+      yield* prepare({ environmentId, attachments: [documentPickedImage] });
+      expect(mocks.certificateTransfer).toHaveBeenCalledWith(
+        expect.objectContaining({ upload: true, contentType: "image/png" }),
+      );
+      expect(mocks.upload).not.toHaveBeenCalled();
+    }),
+  );
+
+  it.effect("does not upload anonymously after a certificate failure", () =>
+    Effect.gen(function* () {
+      mocks.certificateTransfer.mockRejectedValue(new Error("Certificate unavailable"));
+      yield* Effect.flip(prepare({ environmentId, attachments: [file] }));
+      expect(mocks.upload).not.toHaveBeenCalled();
+    }),
+  );
 
   it.effect("does not mint or transfer attachments without task operation access", () =>
     Effect.gen(function* () {
