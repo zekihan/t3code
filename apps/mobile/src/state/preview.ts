@@ -16,6 +16,7 @@ import { AsyncResult, Atom } from "effect/reactivity";
 
 import { connectionAtomRuntime } from "../connection/runtime";
 import { appAtomRegistry } from "./atom-registry";
+import { streamSurfacesEnabled } from "../features/mesh/streamSurfaces";
 import { useEnvironmentQuery } from "./query";
 import { environmentSession, usePreparedConnection } from "./session";
 
@@ -145,6 +146,10 @@ const serverBrowserTabsAtom = Atom.family((threadKey: string) =>
   }).pipe(Atom.withEquality(sameServerBrowserTabs), Atom.setIdleTTL(1_000)),
 );
 const emptyServerBrowserTabsAtom = Atom.make<ServerBrowserTabs>({ tabs: [], loaded: false });
+const streamSurfacesOffServerBrowserTabsAtom = Atom.make<ServerBrowserTabs>({
+  tabs: [],
+  loaded: true,
+});
 const serverBrowserTabCountAtom = Atom.family((threadKey: string) =>
   Atom.make((get) => get(serverBrowserTabsAtom(threadKey)).tabs.length),
 );
@@ -156,11 +161,15 @@ export function useThreadServerBrowserTabs(input: {
   readonly enabled: boolean;
 }): ServerBrowserTabs {
   return useAtomValue(
-    input.enabled
-      ? serverBrowserTabsAtom(
-          scopedThreadKey({ environmentId: input.environmentId, threadId: input.threadId }),
-        )
-      : emptyServerBrowserTabsAtom,
+    !input.enabled
+      ? emptyServerBrowserTabsAtom
+      : streamSurfacesEnabled
+        ? serverBrowserTabsAtom(
+            scopedThreadKey({ environmentId: input.environmentId, threadId: input.threadId }),
+          )
+        : // With stream surfaces off nothing will ever list tabs; report loaded so the browser
+          // route closes instead of spinning forever.
+          streamSurfacesOffServerBrowserTabsAtom,
   );
 }
 
@@ -171,7 +180,7 @@ export function useThreadServerBrowserTabCount(input: {
   readonly enabled: boolean;
 }): number {
   return useAtomValue(
-    input.enabled
+    input.enabled && streamSurfacesEnabled
       ? serverBrowserTabCountAtom(
           scopedThreadKey({ environmentId: input.environmentId, threadId: input.threadId }),
         )

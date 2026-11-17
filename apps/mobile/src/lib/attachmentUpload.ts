@@ -1,3 +1,4 @@
+import { transferWithClientCertificate } from "./clientCertificates";
 import { resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
 import {
   isAssetAttachmentNotFoundFailure,
@@ -247,20 +248,33 @@ async function uploadFileBytes(
       }, UPLOAD_STALL_CHECK_MS);
     };
     armStallCheck();
-    let result: Awaited<ReturnType<typeof file.upload>>;
+    const contentType = composerAttachmentWireMimeType(attachment);
+    let result: { readonly status: number };
     try {
-      result = await file.upload(url, {
-        httpMethod: "POST",
-        uploadType: UploadType.BINARY_CONTENT,
-        headers: { "Content-Type": composerAttachmentWireMimeType(attachment) },
-        signal,
-        // Native events carry Int64 counts, which expo-modules-jsi delivers as BigInt despite the `number` type.
-        onProgress: ({ bytesSent, totalBytes }) => {
-          armStallCheck();
-          const total = Number(totalBytes);
-          if (total > 0) onProgress?.(Number(bytesSent) / total);
-        },
-      });
+      result =
+        (await transferWithClientCertificate({
+          url,
+          fileUri: file.uri,
+          upload: true,
+          contentType,
+          signal,
+          onProgress: (fraction) => {
+            armStallCheck();
+            onProgress?.(fraction);
+          },
+        })) ??
+        (await file.upload(url, {
+          httpMethod: "POST",
+          uploadType: UploadType.BINARY_CONTENT,
+          headers: { "Content-Type": contentType },
+          signal,
+          // Native events carry Int64 counts, which expo-modules-jsi delivers as BigInt despite the `number` type.
+          onProgress: ({ bytesSent, totalBytes }) => {
+            armStallCheck();
+            const total = Number(totalBytes);
+            if (total > 0) onProgress?.(Number(bytesSent) / total);
+          },
+        }));
     } catch (cause) {
       if (!signal.aborted && file.exists) {
         onTransportFailure?.();
