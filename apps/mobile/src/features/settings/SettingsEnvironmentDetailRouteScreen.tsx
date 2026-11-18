@@ -1,6 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import {
+  connectionCatalogDisplayUrl,
   connectionErrorText,
   connectionRouteId,
   connectionRoutes,
@@ -44,6 +45,7 @@ import { useEnvironmentQuery } from "../../state/query";
 import { useEnvironmentScope } from "../../state/session";
 import { useRemoteConnections } from "../../state/use-remote-environment-registry";
 import { useConnectionDiagnosis } from "../connection/ConnectionDiagnosisDetails";
+import { MeshConnectionDetails } from "../mesh/MeshConnectionDetails";
 import { useReasonAlert } from "./components/ProblemRow";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { SettingsSection } from "./components/SettingsSection";
@@ -327,6 +329,7 @@ function Environment({ presentation }: { readonly presentation: EnvironmentPrese
           }
           onAdd={() => navigation.navigate("SettingsEnvironmentNew", { routeFor: environmentId })}
         />
+        <MeshConnectionDetails displayUrl={connectionCatalogDisplayUrl(entry) ?? ""} />
         {connected && (offersLinks || update.version !== null) ? (
           <SettingsSection separated>
             {offersLinks ? (
