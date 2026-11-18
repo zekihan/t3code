@@ -77,6 +77,8 @@ const reactTests = [
   "src/features/voice-input/useVoiceInputController.test.tsx",
   "src/features/mesh/useCertificateLocalUri.test.tsx",
   "src/features/mesh/useClientCertificateStatus.test.tsx",
+  "src/features/mesh/MeshMachinesView.test.tsx",
+  "src/features/mesh/useMeshMachines.test.tsx",
 ];
 
 const sourceRoot = `${normalizePath(NodeURL.fileURLToPath(new URL("./src", import.meta.url)))}/`;
