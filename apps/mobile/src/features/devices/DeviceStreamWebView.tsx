@@ -11,7 +11,6 @@ import {
 import { isMarked, type Marked } from "@t3tools/client-runtime/errors";
 import { msg, useGT } from "gt-react-native";
 import { Platform, View } from "react-native";
-import { WebView } from "react-native-webview";
 import type { DeviceStreamStatus } from "@t3tools/client-runtime/device/stream";
 
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
@@ -19,6 +18,7 @@ import { AppText } from "../../components/ui/AppText";
 import { m, type MessageResolver } from "../../i18n/messages";
 import { StreamSurfaceUnavailable } from "../mesh/CertificateSurfaceState";
 import { streamSurfacesEnabled } from "../mesh/streamSurfaces";
+import { WebView, type StreamWebViewExtras } from "../mesh/streamWebView";
 
 import {
   deviceStreamBaseUrl,
@@ -85,6 +85,7 @@ function EnabledDeviceStreamWebView({
       ref={ref}
       configuration={configuration}
       baseUrl={deviceStreamBaseUrl(Platform.OS, props.platform, props.access.httpBase)}
+      certificateUrl={props.access.httpBase}
       background={props.colors.background}
       onUnauthorized={props.onUnauthorized}
       onInputConnected={props.onInputConnected}
@@ -111,6 +112,7 @@ function DeviceStreamDocumentView({
   ref,
   configuration,
   baseUrl,
+  certificateUrl,
   background,
   onUnauthorized,
   onInputConnected,
@@ -120,12 +122,13 @@ function DeviceStreamDocumentView({
 }: NativeStreamBridge & {
   readonly configuration: string;
   readonly baseUrl: string;
+  readonly certificateUrl: string;
   readonly background: string;
   readonly onRetry: () => void;
   readonly onStreaming: () => void;
   readonly onRecoverProcess: () => boolean;
 }) {
-  const webView = useRef<WebView<object>>(null);
+  const webView = useRef<WebView<StreamWebViewExtras>>(null);
   const gt = useGT();
   const active = useRef(false);
   const failed = useRef(false);
@@ -191,9 +194,11 @@ function DeviceStreamDocumentView({
   };
   return (
     <View className="flex-1" style={{ backgroundColor: background }}>
-      <WebView<object>
+      <WebView<StreamWebViewExtras>
         ref={webView}
         source={source}
+        certificateUrl={certificateUrl}
+        interactive
         originWhitelist={["*"]}
         scrollEnabled={false}
         bounces={false}
