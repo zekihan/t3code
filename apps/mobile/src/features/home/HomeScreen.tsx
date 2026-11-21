@@ -139,6 +139,7 @@ import {
   type BulkThreadListHandlers,
 } from "../threads/ThreadListSelectionBar";
 import { MeshEmptyStateLink } from "../mesh/MeshEmptyStateLink";
+import { MeshHomeMachines } from "../mesh/MeshHomeMachines";
 
 interface HomeScreenProps {
   /** Whether this list is the one on screen; see `useHomeRouteVisible`. */
@@ -1014,6 +1015,7 @@ export function HomeScreen(props: HomeScreenProps) {
                   variant="plain"
                 />
                 {emptyState.showsAddEnvironment ? <MeshEmptyStateLink /> : null}
+                <MeshHomeMachines />
                 {emptyState.loading ? (
                   <View className="mt-4 items-center">
                     <AppActivityIndicator colorClassName="accent-icon-muted" />
@@ -1034,6 +1036,7 @@ export function HomeScreen(props: HomeScreenProps) {
   const listHeader = (
     <>
       {topSpacer}
+      <MeshHomeMachines inList />
       {Platform.OS === "ios" && workspace ? (
         <ThreadListFilters
           gutter={sidebarSurface ? 8 : 0}
