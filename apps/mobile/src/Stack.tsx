@@ -119,6 +119,7 @@ import { SettingsProviderRouteScreen } from "./features/settings/SettingsProvide
 import { SettingsProviderSessionsRouteScreen } from "./features/settings/SettingsProviderSessionsRouteScreen";
 import { AccountRouteScreen, AccountSheetHost } from "./features/layout/account-presentation";
 import { MeshRouteScreen } from "./features/mesh/MeshRouteScreen";
+import { MESH_ROUTE_TITLE } from "./features/mesh/meshSettingsRow";
 import { SettingsAccessClientRouteScreen } from "./features/settings/access/SettingsAccessClientRouteScreen";
 import {
   SettingsAccessPermissionsRouteScreen,
@@ -210,7 +211,7 @@ const { title: _compactBrandTitle, ...compactBrandHeaderOptions } = getCompactBr
 const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   Settings: msg("Settings"),
   SettingsEnvironments: msg("Environments"),
-  SettingsMesh: msg("Mesh"),
+  SettingsMesh: MESH_ROUTE_TITLE,
   SettingsEnvironmentDetail: msg("Environment"),
   SettingsAccess: msg("Sharing & access"),
   SettingsAccessClient: msg("Client"),
