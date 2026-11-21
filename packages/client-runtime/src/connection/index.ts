@@ -9,6 +9,7 @@ export * from "./pullRequestRoutingPermissions.ts";
 export { HeaderAddressStore } from "./headerAddressStore.ts";
 export * from "./hostFreeze.ts";
 export * as Connection from "./layer.ts";
+export { ConnectionResolver } from "./resolver.ts";
 export * from "./model.ts";
 export * as ConnectionOnboarding from "./onboarding.ts";
 export * from "./presentation.ts";
