@@ -8,7 +8,10 @@
     "../../packages/shared/src/**/*.{ts,tsx}",
     "!../../packages/{client-runtime,shared}/src/**/*.test.{ts,tsx}",
     "!**/*.test.{ts,tsx}",
-    "!../mobile-nitro/src/**/*.test.{ts,tsx}"
+    "!../mobile-nitro/src/**/*.test.{ts,tsx}",
+    "!src/features/mesh/**",
+    "!src/lib/certificateMedia.ts",
+    "!src/lib/clientCertificate*.{ts,tsx}"
   ],
   "files": {
     "gt": {
