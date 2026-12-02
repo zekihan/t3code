@@ -25,6 +25,11 @@ commits, actions taken) goes to stdout or `--report FILE`.
 | 2 | Usage |
 | 3 | Conflict: `candidate` pushed with the commits that applied; the rest are in the report |
 
+Before publishing a partial candidate, upkeep pushes an `upkeep-partial/<sha>`
+tag that saves the original stack and the repair details. Daily and weekly
+dispatch skip that candidate SHA. On retry, weekly returns the saved conflict
+report until a fix PR opens or `candidate` advances to a new head.
+
 `--dry-run` still fetches and rebases locally but prints the pushes and dispatches
 instead of running them. `weekly-task.md` is the prompt for the scheduled agent.
 `test.sh` runs the scenarios against throwaway repositories with a stub `gh`.
