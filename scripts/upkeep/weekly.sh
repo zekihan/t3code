@@ -4,12 +4,13 @@
 # See docs/android-fork.md ("Weekly upkeep") and scripts/upkeep/README.md.
 #
 # Exit codes: 0 done / nothing to do / blocked by an open PR, 1 error, 2 usage,
-# 3 rebase conflict (candidate was pushed with the commits that applied).
+# 3 rebase conflict (candidate holds the commits that applied).
 set -euo pipefail
 
 EXIT_CONFLICT=3
 NIGHTLY_RE='^v[0-9]+\.[0-9]+\.[0-9]+-nightly\.[0-9]{8}\.[0-9]+$'
 WORKFLOWS_DIR='.github/workflows'
+PARTIAL_TAG_PREFIX='upkeep-partial'
 
 DRY=false
 REPO=.
@@ -93,6 +94,25 @@ push_branch() {
 	act git push --force-with-lease="refs/heads/$1:$3" origin "$2:refs/heads/$1"
 }
 
+# The tag name identifies the incomplete head. Its target keeps the original
+# stack reachable, and its message lets a fresh run recover the repair report.
+mark_partial_candidate() {
+	local ref="$PARTIAL_TAG_PREFIX/$1" original=$2 details=$3 tagger marker
+	tagger=$(git var GIT_COMMITTER_IDENT)
+	marker=$(printf 'object %s\ntype commit\ntag %s\ntagger %s\n\n%s\n' \
+		"$original" "$ref" "$tagger" "$details" | git mktag)
+	act git push origin "$marker:refs/tags/$ref"
+}
+
+report_partial_candidate() {
+	local ref="refs/tags/$PARTIAL_TAG_PREFIX/$cand_sha" marker details
+	marker=$(git ls-remote --refs origin "$ref")
+	[ -n "$marker" ] || return 0
+	git fetch --quiet --no-tags --no-write-fetch-head origin "$ref"
+	details=$(git cat-file tag "${marker%%[[:space:]]*}" | sed '1,/^$/d')
+	report conflict "$EXIT_CONFLICT" "candidate holds an incomplete stack; resume the conflict repair" "$details"
+}
+
 while [ $# -gt 0 ]; do
 	case $1 in
 	--repo) [ $# -ge 2 ] || { usage; exit 2; }; REPO=$2; shift 2 ;;
@@ -168,6 +188,9 @@ prs=$(gh pr list --base candidate --state open --json number,title,url)
 if [ "$(jq length <<<"$prs")" -gt 0 ]; then
 	report open_pr 0 "open PR(s) into candidate; not touching candidate" \
 		"$(jq -c '{open_prs: .}' <<<"$prs")"
+fi
+if [ -n "$cand_sha" ]; then
+	report_partial_candidate
 fi
 
 # Step 4: choose the rebase source.
@@ -277,6 +300,12 @@ extra=$(jq -n -c --argjson applied "$applied" --argjson conflict "$conflict" \
 
 # Step 6, conflict: candidate gets the commits that applied; the agent finishes the rest.
 if [ "$conflict" != null ]; then
+	extra=$(jq -c --arg source "$source" --arg source_sha "$source_sha" \
+		--arg base "$base_tag" --arg newest "$newest_tag" \
+		'. + {source: $source, source_sha: $source_sha, base_nightly: $base, newest_nightly: $newest}' <<<"$extra")
+	# Publish the marker first so even a crash during the branch update cannot
+	# expose an incomplete head without its guard.
+	mark_partial_candidate "$new_tip" "$source_sha" "$extra"
 	push_branch candidate "$new_tip" "$origin_cand"
 	cand_sha=$new_tip
 	report conflict "$EXIT_CONFLICT" \
@@ -288,5 +317,8 @@ if [ "$new_tip" != "$origin_cand" ]; then
 	push_branch candidate "$new_tip" "$origin_cand"
 fi
 cand_sha=$new_tip
+if ! $DRY; then
+	report_partial_candidate
+fi
 act gh workflow run release.yml --ref main -f commit="$new_tip"
 report rebased 0 "candidate rebased onto $newest_tag; build dispatched" "$extra"

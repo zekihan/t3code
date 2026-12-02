@@ -5,6 +5,7 @@ set -euo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 WEEKLY=$HERE/weekly.sh
+DAILY=$HERE/../../.github/scripts/daily-check.sh
 ROOT=$(mktemp -d "${TMPDIR:-/tmp}/weekly-test.XXXXXX")
 trap 'rm -rf "$ROOT"' EXIT
 
@@ -35,7 +36,13 @@ cat >"$ROOT/bin/gh" <<'EOF'
 echo "$*" >>"$GH_LOG"
 case "$1 $2" in
 "release list") cat "$GH_RELEASES" ;;
-"pr list") cat "$GH_PRS" ;;
+"pr list")
+	if [[ ${*: -2} == '--jq length' ]]; then jq length "$GH_PRS"; else cat "$GH_PRS"; fi
+	;;
+"api repos/fixture/git/ref/heads/candidate") git --git-dir="$REPO_URL" rev-parse refs/heads/candidate ;;
+"api repos/fixture/compare/mesh...candidate") echo diverged ;;
+"api --paginate") ;;
+"run list") echo '[]' ;;
 "workflow run") ;;
 *) echo "unexpected gh call: $*" >&2; exit 1 ;;
 esac
@@ -126,6 +133,7 @@ run() { # args...: sets $code and $out (stdout JSON); stderr in $err
 	set -e
 }
 field() { jq -r "$1" <<<"$out"; }
+run_daily() { GH_REPO=fixture REPO_URL="$W/origin.git" UPSTREAM_URL="$W/up" "$DAILY" 2>&1; }
 
 NEW=v0.1.11-nightly.20261117.4838
 
@@ -200,6 +208,98 @@ check 'remaining lists one commit' 1 "$(field '.remaining | length')"
 check 'applied lists two' 2 "$(field '.applied | length')"
 check 'no dispatch' 0 "$(dispatches)"
 check 'remaining commit still resolvable' commit "$(git -C "$W/clone" cat-file -t "$(field '.remaining[0].sha')")"
+
+for prefix_extra in 0 1; do
+	echo "== partial candidate with $((3 + prefix_extra)) commits against mesh's 3"
+	world
+	(
+		cd "$W/clone"
+		git checkout -q --detach origin/candidate
+		for ((i = 1; i <= prefix_extra; i++)); do
+			echo fix >"modules/fix-$i.txt"
+			git add -A && git commit -q -m "Unreleased fix $i"
+		done
+		echo fork >src/other.txt
+		git commit -q -am 'Conflicting unreleased fix'
+		git push -q origin HEAD:candidate
+		git checkout -q main
+	)
+	original=$(oref candidate)
+	(
+		cd "$W/up"
+		echo upstream >src/other.txt
+		git commit -q -am 'Upstream edits the same line'
+		git tag "$NEW"
+	)
+	# Reject any partial candidate update that reaches the server before its marker.
+	cat >"$W/origin.git/hooks/pre-receive" <<'EOF'
+#!/usr/bin/env bash
+while read -r old new ref; do
+	if [[ $ref == refs/heads/candidate ]] && ! git merge-base --is-ancestor "$old" "$new"; then
+		git show-ref --verify --quiet "refs/tags/upkeep-partial/$new" || exit 1
+	fi
+done
+EOF
+	chmod +x "$W/origin.git/hooks/pre-receive"
+
+	if [ "$prefix_extra" -eq 0 ]; then
+		# Lose the process immediately after origin accepts the branch update,
+		# before weekly can write its local report.
+		mkdir -p "$W/crash"
+		cat >"$W/crash/git" <<'EOF'
+#!/usr/bin/env bash
+"$REAL_GIT" "$@" || exit $?
+if [[ $1 == push && ${*: -1} == *:refs/heads/candidate ]]; then
+	kill -KILL "$PPID"
+fi
+EOF
+		chmod +x "$W/crash/git"
+		REAL_GIT="$(command -v git)" TMPDIR="$ROOT" PATH="$W/crash:$PATH" run --report "$W/lost-report.json"
+		check 'process killed during candidate push' 137 "$code"
+		check_true 'local report was never written' test ! -e "$W/lost-report.json"
+	else
+		run
+		check 'initial run reports conflict' 3 "$code"
+	fi
+	partial=$(oref candidate)
+	check 'partial stack has at least as many commits as mesh' "$((3 + prefix_extra))" \
+		"$(git -C "$W/origin.git" rev-list --count "$(git -C "$W/up" rev-parse "$NEW")..$partial")"
+
+	daily_out=$(run_daily)
+	check_true 'daily identifies the marked partial candidate' grep -q 'holds an incomplete stack' <<<"$daily_out"
+	check 'no dispatch for partial head from daily' 0 "$(dispatches)"
+
+	# Start again without the original clone or report.
+	mv "$W/clone" "$W/first-clone"
+	git clone -q --no-tags "$W/origin.git" "$W/clone"
+	git -C "$W/clone" remote add upstream "$W/up"
+	run
+	check 'weekly retry returns conflict' 3 "$code"
+	check 'weekly retry leaves candidate untouched' "$partial" "$(oref candidate)"
+	check 'weekly retry recovers the omitted commit' "$original" "$(field '.remaining[0].sha')"
+	check 'weekly retry recovers the repair base' "$NEW" "$(field '.newest_nightly')"
+	check 'no dispatch for partial head from weekly' 0 "$(dispatches)"
+
+	# Simulate a resolved fix PR being merged onto the partial head.
+	(
+		cd "$W/clone"
+		git checkout -q --detach origin/candidate
+		git cherry-pick "$original" >/dev/null 2>&1 && exit 1
+		printf 'upstream\nfork\n' >src/other.txt
+		git add src/other.txt
+		GIT_EDITOR=true git cherry-pick --continue >/dev/null
+		git push -q origin HEAD:candidate
+		git checkout -q main
+	)
+	completed=$(oref candidate)
+	daily_out=$(run_daily)
+	check_true 'daily dispatches the completed candidate' grep -q "dispatching release.yml for $completed" <<<"$daily_out"
+	check 'daily dispatches once for completed head' "workflow run release.yml --repo fixture --ref main -f commit=$completed" "$(glog | grep '^workflow run')"
+	: >"$GH_LOG"
+	run
+	check 'weekly dispatches the completed candidate' dispatched "$(field .status)"
+	check 'weekly dispatches once for completed head' "workflow run release.yml --ref main -f commit=$completed" "$(glog | grep '^workflow run')"
+done
 
 echo "== open PR: candidate untouched, mesh still moves"
 world

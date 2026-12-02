@@ -45,7 +45,8 @@ fi
 
 # Do not build a partial stack: after a rebase conflict the weekly task pushes
 # candidate with only the commits that applied, and the fix PR may not exist yet.
-# Compare stack sizes above each branch's own nightly base; no code is executed.
+# Look up the marker for the exact candidate head. Keep the size check for
+# older partial pushes that did not create a marker.
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 url="${REPO_URL:-${GITHUB_SERVER_URL:-https://github.com}/$repo}"
@@ -59,12 +60,18 @@ guard="$(
   git init -q .
   git fetch -q --no-tags --filter=blob:none "$url" \
     '+refs/heads/mesh:refs/remotes/origin/mesh' '+refs/heads/candidate:refs/remotes/origin/candidate'
-  "$here/fetch-upstream-tags.sh" "${UPSTREAM_URL:-https://github.com/pingdotgg/t3code}" >/dev/null
   fetched="$(git rev-parse refs/remotes/origin/candidate)"
   if [[ $fetched != "$tip" ]]; then
     echo "skip candidate moved to $fetched while checking"
     exit 0
   fi
+  marker="$(git ls-remote --refs "$url" "refs/tags/upkeep-partial/$tip")" ||
+    { echo "skip cannot check candidate's incomplete stack marker"; exit 0; }
+  if [[ -n $marker ]]; then
+    echo "skip candidate $tip holds an incomplete stack"
+    exit 0
+  fi
+  "$here/fetch-upstream-tags.sh" "${UPSTREAM_URL:-https://github.com/pingdotgg/t3code}" >/dev/null
   c="$(stack_size candidate)" || { echo "skip cannot determine candidate's base nightly"; exit 0; }
   m="$(stack_size mesh)" || { echo "skip cannot determine mesh's base nightly"; exit 0; }
   read -r cn cb <<<"$c"
