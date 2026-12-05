@@ -87,12 +87,12 @@ export function MeshRouteScreen() {
       title={m(MESH_ROUTE_TITLE)}
       menus={[
         {
-          title: gt("Mesh options"),
+          title: gt`Mesh options`,
           icon: "ellipsis.circle",
           items: [
             {
               id: "diagnostics",
-              title: gt("Diagnostics"),
+              title: gt`Diagnostics`,
               onPress: () => setShowDiagnostics(true),
             },
           ],
@@ -102,10 +102,10 @@ export function MeshRouteScreen() {
         {
           accessibilityLabel:
             tab === "device"
-              ? gt("Refresh enrollment")
+              ? gt`Refresh enrollment`
               : tab === "fleet"
-                ? gt("Refresh fleet")
-                : gt("Refresh machines"),
+                ? gt`Refresh fleet`
+                : gt`Refresh machines`,
           icon: "arrow.clockwise",
           disabled:
             tab === "device"
@@ -125,13 +125,13 @@ export function MeshRouteScreen() {
         refreshControl={<RefreshControl refreshing={pulled} onRefresh={pull} />}
       >
         {enrolled && localNetwork.state === "denied" ? (
-          <View className="gap-2 pb-3" accessibilityLabel={gt("Local network access denied")}>
+          <View className="gap-2 pb-3" accessibilityLabel={gt`Local network access denied`}>
             <Text className="text-sm text-danger-foreground">{m(LOCAL_NETWORK_DENIED)}</Text>
             <View className="flex-row">
               <Button
                 tone="secondary"
                 size="compact"
-                label={gt("Settings", { $context: "button that opens the system app settings" })}
+                label={gt({ context: "button that opens the system app settings" })`Settings`}
                 onPress={localNetwork.openSettings}
               />
             </View>
@@ -141,9 +141,9 @@ export function MeshRouteScreen() {
           <SegmentedControl
             variant="standalone"
             options={[
-              { value: "machines", label: gt("Machines", { $context: "Mesh screen tab" }) },
-              { value: "fleet", label: gt("Fleet", { $context: "Mesh screen tab" }) },
-              { value: "device", label: gt("Device", { $context: "Mesh screen tab" }) },
+              { value: "machines", label: gt({ context: "Mesh screen tab" })`Machines` },
+              { value: "fleet", label: gt({ context: "Mesh screen tab" })`Fleet` },
+              { value: "device", label: gt({ context: "Mesh screen tab" })`Device` },
             ]}
             selected={tab}
             onSelect={setScreen}

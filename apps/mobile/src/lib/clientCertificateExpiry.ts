@@ -1,4 +1,4 @@
-import { msg } from "gt-react-native";
+import { msg, plural, part } from "gt-react-native";
 
 import { m, type MessageResolver } from "../i18n/messages";
 import type { ClientCertificateStatus } from "./clientCertificates.types";
@@ -23,10 +23,7 @@ export function clientCertificateWarning(
   if (remaining <= 0) return resolve(msg("The selected certificate has expired."));
   const days = Math.ceil(remaining / DAY_MS);
   return resolve(
-    msg(
-      "{count, plural, one {The selected certificate expires in {count} day.} other {The selected certificate expires in {count} days.}}",
-      { count: days },
-    ),
+    msg`${plural({ count: days }, { one: part`The selected certificate expires in ${{ count: days }} day.`, other: part`The selected certificate expires in ${{ count: days }} days.` })}`,
   );
 }
 

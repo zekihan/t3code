@@ -70,10 +70,10 @@ function ThreadOutcomeNotice({
         className="text-danger-foreground"
         accessibilityLiveRegion="polite"
       >
-        {gt("The last request may have reached the machine. Check the thread before resending.")}
+        {gt`The last request may have reached the machine. Check the thread before resending.`}
       </AppText>
       <Button
-        label={gt("Refresh thread")}
+        label={gt`Refresh thread`}
         size="compact"
         loading={checking}
         onPress={() => void refreshThread()}
