@@ -1,4 +1,3 @@
-import { gtFallback } from "gt-react-native";
 import { describe, expect, it } from "vite-plus/test";
 
 import de from "./i18n/de.json";
@@ -7,6 +6,7 @@ import es from "./i18n/es.json";
 import fr from "./i18n/fr.json";
 import ja from "./i18n/ja.json";
 import ko from "./i18n/ko.json";
+import pl from "./i18n/pl.json";
 import ptBR from "./i18n/pt-BR.json";
 import ru from "./i18n/ru.json";
 import sv from "./i18n/sv.json";
@@ -22,15 +22,51 @@ const LOCALES: Record<string, Record<string, unknown>> = {
   de,
   ja,
   ko,
+  pl,
   ru,
   sv,
 };
 
-const variableNames = (text: string) =>
-  [...new Set([...text.matchAll(/\{(\w+)[,}]/g)].map((match) => match[1]))].toSorted();
+// A catalog entry is a string or a tree: text, `[name]` for a value, `[name, "plural", branches]`,
+// and `{ i, v }` for a JSX slot.
+type Entry = string | readonly unknown[];
 
-const jsxSlots = (entry: readonly unknown[]) =>
-  entry.filter((item) => typeof item !== "string").map((item) => JSON.stringify(item));
+function variableNames(entry: unknown, names = new Set<string>()): Set<string> {
+  if (!Array.isArray(entry)) return names;
+  if (typeof entry[0] === "string" && entry.length >= 1 && entry.length <= 3 && isNode(entry)) {
+    names.add(entry[0]);
+    if (entry[1] === "plural") {
+      for (const branch of Object.values(entry[2] as Record<string, unknown>)) {
+        variableNames(branch, names);
+      }
+    }
+    return names;
+  }
+  for (const item of entry) variableNames(item, names);
+  return names;
+}
+
+const isNode = (entry: readonly unknown[]) =>
+  entry.length === 1 || (entry.length === 3 && entry[1] === "plural");
+
+function pluralBranches(entry: unknown, found: Array<Record<string, unknown>> = []) {
+  if (!Array.isArray(entry)) return found;
+  if (entry.length === 3 && entry[1] === "plural" && typeof entry[0] === "string") {
+    const branches = entry[2] as Record<string, unknown>;
+    found.push(branches);
+    for (const branch of Object.values(branches)) pluralBranches(branch, found);
+    return found;
+  }
+  for (const item of entry) pluralBranches(item, found);
+  return found;
+}
+
+const jsxSlots = (entry: Entry) =>
+  typeof entry === "string"
+    ? []
+    : entry
+        .filter((item) => item !== null && typeof item === "object" && !Array.isArray(item))
+        .map((item) => JSON.stringify(item));
 
 describe("mesh catalogs", () => {
   it.each(Object.entries(LOCALES))("%s has exactly the source keys", (_locale, catalog) => {
@@ -39,25 +75,24 @@ describe("mesh catalogs", () => {
 
   it.each(Object.entries(LOCALES))("%s keeps every variable and JSX slot", (_locale, catalog) => {
     for (const [key, source] of Object.entries(SOURCE)) {
-      const target = catalog[key];
-      if (typeof source === "string") {
-        expect(typeof target, key).toBe("string");
-        expect(variableNames(target as string), key).toEqual(variableNames(source));
-      } else {
-        expect(Array.isArray(target), key).toBe(true);
-        expect(jsxSlots(target as unknown[]).toSorted(), key).toEqual(
-          jsxSlots(source as unknown[]).toSorted(),
-        );
-      }
+      const target = catalog[key] as Entry;
+      expect(typeof target === "string" || Array.isArray(target), key).toBe(true);
+      expect([...variableNames(target)].toSorted(), key).toEqual(
+        [...variableNames(source)].toSorted(),
+      );
+      expect(jsxSlots(target).toSorted(), key).toEqual(jsxSlots(source as Entry).toSorted());
     }
   });
 
-  it.each(Object.entries(LOCALES))("%s formats every message", (locale, catalog) => {
-    for (const [key, source] of Object.entries(SOURCE)) {
-      const target = catalog[key];
-      if (typeof source !== "string" || typeof target !== "string") continue;
-      const values = Object.fromEntries(variableNames(source).map((name) => [name, 2]));
-      expect(gtFallback(target, { ...values, $locale: locale }), key).not.toMatch(/[{}]/);
+  it.each(Object.entries(LOCALES))("%s covers every plural form", (locale, catalog) => {
+    // Whole counts only: "many" in Spanish, French and Portuguese is for compact millions.
+    const rules = new Intl.PluralRules(locale);
+    const categories = new Set(Array.from({ length: 200 }, (_, count) => rules.select(count)));
+    for (const key of Object.keys(SOURCE)) {
+      for (const branches of pluralBranches(catalog[key])) {
+        for (const category of categories)
+          expect(branches, `${key} ${category}`).toHaveProperty(category);
+      }
     }
   });
 

@@ -27,21 +27,21 @@ import {
 function CheckRow({ label, check }: { readonly label: string; readonly check: DiagnosticCheck }) {
   const gt = useGT();
   const m = useMessages();
-  const statuses = { pass: gt("Pass"), fail: gt("Fail"), skipped: gt("Skipped") };
+  const statuses = { pass: gt`Pass`, fail: gt`Fail`, skipped: gt`Skipped` };
   const details: Readonly<Record<string, string>> = {
-    ok: gt("Completed successfully."),
-    unsupported: gt("Not available on this device."),
-    "factory-installed": gt("The certificate transport owns the OkHttp factory."),
-    "factory-replaced": gt("The certificate transport no longer owns the OkHttp factory."),
-    "no-certificate": gt("No hub certificate selected."),
-    direct: gt("Direct ({network})", { network: "LAN" }),
-    "socket-opened": gt("Opened and closed without sending any T3 messages."),
-    "socket-prepare-failed": gt("Could not prepare the WebSocket connection."),
-    "socket-failed": gt("The WebSocket could not open."),
-    "socket-timeout": gt("The WebSocket did not open in time."),
-    "no-socket-route": gt("No saved route to test."),
-    stale: gt("The route or network changed during the probe."),
-    unexpected: gt("The check could not complete."),
+    ok: gt`Completed successfully.`,
+    unsupported: gt`Not available on this device.`,
+    "factory-installed": gt`The certificate transport owns the OkHttp factory.`,
+    "factory-replaced": gt`The certificate transport no longer owns the OkHttp factory.`,
+    "no-certificate": gt`No hub certificate selected.`,
+    direct: gt`Direct (${{ network: "LAN" }})`,
+    "socket-opened": gt`Opened and closed without sending any T3 messages.`,
+    "socket-prepare-failed": gt`Could not prepare the WebSocket connection.`,
+    "socket-failed": gt`The WebSocket could not open.`,
+    "socket-timeout": gt`The WebSocket did not open in time.`,
+    "no-socket-route": gt`No saved route to test.`,
+    stale: gt`The route or network changed during the probe.`,
+    unexpected: gt`The check could not complete.`,
   };
   const detail =
     check.detail ??
@@ -50,7 +50,7 @@ function CheckRow({ label, check }: { readonly label: string; readonly check: Di
         (PROBE_FAILURES.includes(check.code) && check.code !== "unexpected"
           ? check.code
           : details[check.code]))
-      : gt("The hub answered HTTP {status}.", { status: String(check.httpStatus) }));
+      : gt`The hub answered HTTP ${{ status: String(check.httpStatus) }}.`);
   return (
     <View className="gap-0.5">
       <View className="flex-row flex-wrap items-baseline justify-between gap-x-3">
@@ -136,7 +136,7 @@ export function MeshDiagnosticsView({
   };
 
   const record = (value: { readonly result: string; readonly at: number } | null) =>
-    value ? `${value.result} · ${new Date(value.at).toLocaleString()}` : gt("No result yet");
+    value ? `${value.result} · ${new Date(value.at).toLocaleString()}` : gt`No result yet`;
   const log = report?.log.flatMap((entry) => {
     const line = formatDecisionEntry(entry);
     return line === null ? [] : [line];
@@ -155,17 +155,17 @@ export function MeshDiagnosticsView({
       >
         <SheetHeader
           presentation="inline"
-          title={gt("Diagnostics")}
+          title={gt`Diagnostics`}
           onClose={onClose}
           actions={[
             {
-              accessibilityLabel: gt("Refresh"),
+              accessibilityLabel: gt`Refresh`,
               icon: "arrow.clockwise",
               disabled: report === null || testing !== null,
               onPress: rerun,
             },
             {
-              accessibilityLabel: gt("Share report"),
+              accessibilityLabel: gt`Share report`,
               icon: "square.and.arrow.up",
               disabled: report === null || testing !== null,
               onPress: () => void share(),
@@ -174,58 +174,54 @@ export function MeshDiagnosticsView({
         />
         <ScreenScrollView className="flex-1" contentContainerClassName="gap-4 px-5 py-4">
           {report === null ? (
-            <Text accessibilityLiveRegion="polite">{gt("Running checks…")}</Text>
+            <Text accessibilityLiveRegion="polite">{gt`Running checks…`}</Text>
           ) : (
             <>
               {shareFailed ? (
-                <Text className="text-danger-foreground">{gt("Could not share the report.")}</Text>
+                <Text className="text-danger-foreground">{gt`Could not share the report.`}</Text>
               ) : null}
               <SettingsSection title={new URL(MESH_HUB_URL).hostname}>
                 <View className="gap-3 p-4">
                   <CheckRow
-                    label={gt("React Native certificate transport")}
+                    label={gt`React Native certificate transport`}
                     check={report.transport}
                   />
                   <CheckRow label="/api/v1/machines" check={report.machines} />
                   <CheckRow label="/api/v1/fleet" check={report.fleet} />
                 </View>
               </SettingsSection>
-              {report.paired.length === 0 ? <Text>{gt("No paired mesh machines.")}</Text> : null}
+              {report.paired.length === 0 ? <Text>{gt`No paired mesh machines.`}</Text> : null}
               {report.paired.map(({ environmentId, origin, direct, socket, test: result }) => (
                 <SettingsSection
                   key={`${environmentId}:${origin}`}
                   title={new URL(origin).hostname}
                 >
                   <View className="gap-3 p-4">
-                    <CheckRow label={gt("Direct path")} check={directCheck(direct)} />
+                    <CheckRow label={gt`Direct path`} check={directCheck(direct)} />
                     {direct ? (
                       <View className="gap-1">
                         {direct.trustFetchedAt === null ? (
                           <Text className="text-sm text-foreground-muted">
-                            {gt("No trust information from the hub yet.")}
+                            {gt`No trust information from the hub yet.`}
                           </Text>
                         ) : (
                           <Text className="text-sm text-foreground-muted">
-                            {gt("Trust bundle age: {minutes} min", {
-                              minutes: trustAgeMinutes(direct.trustFetchedAt, report.at),
-                            })}
+                            {gt`Trust bundle age: ${{ minutes: trustAgeMinutes(direct.trustFetchedAt, report.at) }} min`}
                           </Text>
                         )}
                         <Text className="text-sm text-foreground-muted">
-                          {gt("Last home check: {result}", { result: record(direct.homeCheck) })}
+                          {gt`Last home check: ${{ result: record(direct.homeCheck) }}`}
                         </Text>
                         <Text className="text-sm text-foreground-muted">
-                          {gt("Last direct probe: {result}", { result: record(direct.probe) })}
+                          {gt`Last direct probe: ${{ result: record(direct.probe) }}`}
                         </Text>
                       </View>
                     ) : null}
                     <CheckRow label="WebSocket" check={socket} />
-                    {result ? (
-                      <CheckRow label={gt("On-demand direct probe")} check={result} />
-                    ) : null}
+                    {result ? <CheckRow label={gt`On-demand direct probe`} check={result} /> : null}
                     <View className="self-start">
                       <Button
-                        label={gt("Test direct path now")}
+                        label={gt`Test direct path now`}
                         tone="secondary"
                         size="compact"
                         disabled={direct === null || testing !== null}
@@ -236,14 +232,14 @@ export function MeshDiagnosticsView({
                   </View>
                 </SettingsSection>
               ))}
-              <SettingsSection title={gt("Recent direct-path decisions")}>
+              <SettingsSection title={gt`Recent direct-path decisions`}>
                 <View className="gap-1 p-4">
                   {log?.length ? (
                     <Text selectable className="text-xs text-foreground-muted">
                       {log.join("\n")}
                     </Text>
                   ) : (
-                    <Text className="text-sm text-foreground-muted">{gt("No result yet")}</Text>
+                    <Text className="text-sm text-foreground-muted">{gt`No result yet`}</Text>
                   )}
                 </View>
               </SettingsSection>
