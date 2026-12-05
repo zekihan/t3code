@@ -36,11 +36,11 @@ export function MeshEnrollmentScanner(props: {
     if (!result.granted) {
       if (!result.canAskAgain) {
         Dialog.alert(
-          gt("Camera access needed"),
-          gt("Camera access was denied for this app. Open Settings to enable it."),
+          gt`Camera access needed`,
+          gt`Camera access was denied for this app. Open Settings to enable it.`,
           [
-            { text: gt("Cancel"), style: "cancel" },
-            { text: gt("Open Settings"), onPress: () => void Linking.openSettings() },
+            { text: gt`Cancel`, style: "cancel" },
+            { text: gt`Open Settings`, onPress: () => void Linking.openSettings() },
           ],
         );
       }
@@ -58,7 +58,7 @@ export function MeshEnrollmentScanner(props: {
         <Button
           tone="secondary"
           size="compact"
-          label={open ? gt("Stop scanning") : gt("Scan")}
+          label={open ? gt`Stop scanning` : gt`Scan`}
           disabled={props.disabled}
           onPress={() => void toggle()}
         />
@@ -83,7 +83,7 @@ export function MeshEnrollmentScanner(props: {
         <Notice
           tone="danger"
           icon="exclamationmark.triangle"
-          message={gt("This QR code is not an enrollment code.")}
+          message={gt`This QR code is not an enrollment code.`}
         />
       ) : null}
     </>

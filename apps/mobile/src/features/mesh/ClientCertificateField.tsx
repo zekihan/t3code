@@ -28,8 +28,8 @@ export function ClientCertificateField(props: { host: string; disabled?: boolean
     void (remove ? removeClientCertificate(endpoint) : chooseClientCertificate(endpoint))
       .catch((error: unknown) => {
         Dialog.alert(
-          gt("Client certificate"),
-          error instanceof Error ? error.message : gt("Could not select certificate."),
+          gt`Client certificate`,
+          error instanceof Error ? error.message : gt`Could not select certificate.`,
         );
       })
       .finally(() => setBusy(false));
@@ -89,11 +89,7 @@ export function ClientCertificateField(props: { host: string; disabled?: boolean
             className="rounded-xl bg-input px-4 py-3"
           >
             <Text className="text-foreground">
-              {busy
-                ? gt("Please wait…")
-                : alias
-                  ? gt("Change certificate")
-                  : gt("Select certificate")}
+              {busy ? gt`Please wait…` : alias ? gt`Change certificate` : gt`Select certificate`}
             </Text>
           </Pressable>
           {alias ? (
