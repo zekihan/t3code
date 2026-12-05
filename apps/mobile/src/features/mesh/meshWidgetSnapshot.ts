@@ -58,7 +58,7 @@ export function buildMeshWidgetSnapshot(
 
   return {
     fleet: machines
-      ? resolve(msg("{up}/{total} machines up", { up: up ?? 0, total: machines.length }))
+      ? resolve(msg`${{ up: up ?? 0 }}/${{ total: machines.length }} machines up`)
       : resolve(msg("Fleet status unavailable")),
     path: resolve(PATH_LABELS[input.path]),
     certificate: certificate.label,
@@ -68,14 +68,14 @@ export function buildMeshWidgetSnapshot(
       input.checkedAt === null
         ? resolve(msg("No fleet update yet"))
         : resolve(
-            msg("Updated {time}", {
+            msg`Updated ${{
               time: new Intl.DateTimeFormat(input.locale, {
                 month: "short",
                 day: "numeric",
                 hour: "numeric",
                 minute: "2-digit",
               }).format(input.checkedAt),
-            }),
+            }}`,
           ),
   };
 }

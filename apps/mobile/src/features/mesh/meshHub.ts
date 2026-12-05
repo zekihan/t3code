@@ -64,7 +64,7 @@ async function getFromHub<T>(
     if (!response.ok) {
       return {
         kind: "unavailable",
-        message: m(msg("The hub answered HTTP {status}.", { status: String(response.status) })),
+        message: m(msg`The hub answered HTTP ${{ status: String(response.status) }}.`),
       };
     }
     const value = parse(await response.json());
