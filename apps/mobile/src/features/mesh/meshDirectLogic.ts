@@ -19,7 +19,7 @@ const REASONS: Readonly<Record<DirectViewerReason, string>> = {
 /** "Direct (LAN)" or "Viewer host": the path the environment's requests take. */
 export function describePathLabel(status: DirectStatus, resolve: MessageResolver = m): string {
   return status.path === "direct"
-    ? resolve(msg("Direct ({network})", { network: status.network ?? "LAN" }))
+    ? resolve(msg`Direct (${{ network: status.network ?? "LAN" }})`)
     : resolve(msg("Viewer host"));
 }
 
@@ -52,13 +52,9 @@ export function describeDirectFailure(
 ): string {
   switch (failure.kind) {
     case "certificate":
-      return resolve(
-        msg("The machine's certificate was refused: {detail}", { detail: failure.detail }),
-      );
+      return resolve(msg`The machine's certificate was refused: ${{ detail: failure.detail }}`);
     case "authorization":
-      return resolve(
-        msg("The machine did not accept this device: {detail}", { detail: failure.detail }),
-      );
+      return resolve(msg`The machine did not accept this device: ${{ detail: failure.detail }}`);
     default:
       return failure.detail;
   }
@@ -70,9 +66,6 @@ export function describeUnknownOutcome(
   resolve: MessageResolver = m,
 ): string {
   return resolve(
-    msg(
-      "A {method} request failed on the direct connection after it was sent. It may have taken effect and was not repeated through the viewer host.",
-      { method: outcome.method },
-    ),
+    msg`A ${{ method: outcome.method }} request failed on the direct connection after it was sent. It may have taken effect and was not repeated through the viewer host.`,
   );
 }

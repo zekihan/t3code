@@ -46,7 +46,7 @@ function EnvironmentPath(props: {
   return (
     <View className="gap-0.5">
       <Text className="text-base text-foreground">
-        {gt("Connection path: {path}", { path: describePathLabel(direct, m) })}
+        {gt`Connection path: ${{ path: describePathLabel(direct, m) }}`}
       </Text>
       {reason ? <Text className="text-sm text-foreground-muted">{reason}</Text> : null}
       {direct.path === "viewer" &&
@@ -56,7 +56,7 @@ function EnvironmentPath(props: {
           <Button
             tone="secondary"
             size="compact"
-            label={gt("Settings", { $context: "opens the system settings" })}
+            label={gt({ context: "opens the system settings" })`Settings`}
             onPress={props.onOpenSettings}
           />
         </View>
@@ -104,14 +104,12 @@ export function MeshConnectionDetailsView(props: {
       state.fleet === null && state.problem !== null && state.problem.kind !== "no-certificate";
     if (!unavailable && direct === null) return null;
     return (
-      <SettingsSection title={gt("Mesh connection")}>
+      <SettingsSection title={gt`Mesh connection`}>
         <View className="gap-3 p-4">
           {direct ? <EnvironmentPath direct={direct} onOpenSettings={onOpenSettings} /> : null}
           {unavailable && state.problem ? (
             <Text className="text-sm text-foreground-muted">
-              {gt("Connection details unavailable. {detail}", {
-                detail: problemDetail(state.problem, m),
-              })}
+              {gt`Connection details unavailable. ${{ detail: problemDetail(state.problem, m) }}`}
             </Text>
           ) : null}
         </View>
@@ -122,17 +120,17 @@ export function MeshConnectionDetailsView(props: {
   const hub = state.request === null ? null : describeHubRequest(state.request, m);
   const path = formatPath(machine.tunnelPath, m);
   return (
-    <SettingsSection title={gt("Mesh connection")}>
+    <SettingsSection title={gt`Mesh connection`}>
       <View className="gap-3 p-4">
         {direct ? <EnvironmentPath direct={direct} onOpenSettings={onOpenSettings} /> : null}
         <View className="gap-0.5">
           <Text className="text-base text-foreground">
-            {machine.online ? gt("Tunnel up") : gt("Tunnel down")}
+            {machine.online ? gt`Tunnel up` : gt`Tunnel down`}
           </Text>
           <Text className="text-sm text-foreground-muted">
             {machine.online && uptime
-              ? gt("Tunnel path: {path} · {uptime}", { path, uptime })
-              : gt("Tunnel path: {path}", { path })}
+              ? gt`Tunnel path: ${{ path }} · ${{ uptime }}`
+              : gt`Tunnel path: ${{ path }}`}
           </Text>
           <Text className="text-xs text-foreground-muted">
             <T>The machine's own tunnel to the hub.</T>
@@ -147,7 +145,7 @@ export function MeshConnectionDetailsView(props: {
         ) : null}
         {state.problem ? (
           <Text className="text-xs text-danger-foreground">
-            {gt("Could not refresh. {detail}", { detail: problemDetail(state.problem, m) })}
+            {gt`Could not refresh. ${{ detail: problemDetail(state.problem, m) }}`}
           </Text>
         ) : null}
       </View>
