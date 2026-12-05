@@ -91,8 +91,8 @@ export function formatLastSeen(
   if (lastSeen === null) return resolve(msg("Never seen"));
   const minutes = Math.floor(Math.max(0, now - lastSeen) / 60_000);
   if (minutes < 1) return resolve(msg("Seen just now"));
-  if (minutes < 60) return resolve(msg("Seen {minutes}m ago", { minutes: String(minutes) }));
+  if (minutes < 60) return resolve(msg`Seen ${{ minutes: String(minutes) }}m ago`);
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return resolve(msg("Seen {hours}h ago", { hours: String(hours) }));
-  return resolve(msg("Seen {days}d ago", { days: String(Math.floor(hours / 24)) }));
+  if (hours < 24) return resolve(msg`Seen ${{ hours: String(hours) }}h ago`);
+  return resolve(msg`Seen ${{ days: String(Math.floor(hours / 24)) }}d ago`);
 }

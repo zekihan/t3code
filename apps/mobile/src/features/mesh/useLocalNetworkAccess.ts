@@ -18,9 +18,7 @@ const confirmWithDialog = (title: string, message: string) =>
       title,
       message,
       cancelText: m(msg("Not now")),
-      confirmText: m(
-        msg("Continue", { $context: "button, goes on to the system permission prompt" }),
-      ),
+      confirmText: m(msg({ context: "button, goes on to the system permission prompt" })`Continue`),
       onConfirm: () => resolve(true),
       onCancel: () => resolve(false),
     }),

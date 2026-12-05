@@ -49,13 +49,10 @@ function describeLastList(checkedAt: number | null, now: number, resolve: Messag
   if (checkedAt === null) return resolve(msg("Showing the last list. Its age is unknown."));
   const minutes = Math.floor(Math.max(0, now - checkedAt) / 60_000);
   if (minutes < 1) return resolve(msg("Showing the last list from less than a minute ago."));
-  if (minutes < 60)
-    return resolve(msg("Showing the last list from {count}m ago.", { count: minutes }));
+  if (minutes < 60) return resolve(msg`Showing the last list from ${{ count: minutes }}m ago.`);
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return resolve(msg("Showing the last list from {count}h ago.", { count: hours }));
-  return resolve(
-    msg("Showing the last list from {count}d ago.", { count: Math.floor(hours / 24) }),
-  );
+  if (hours < 24) return resolve(msg`Showing the last list from ${{ count: hours }}h ago.`);
+  return resolve(msg`Showing the last list from ${{ count: Math.floor(hours / 24) }}d ago.`);
 }
 
 function MachineStatus(props: {
@@ -69,15 +66,15 @@ function MachineStatus(props: {
   const service = props.service;
   const health =
     service?.state === "reachable"
-      ? gt("T3 reachable")
+      ? gt`T3 reachable`
       : service?.state === "unreachable"
         ? formatServiceUnavailable(service.since, props.now, m)
-        : gt("T3 status unknown");
+        : gt`T3 status unknown`;
   return (
     <Text className="text-sm text-foreground-muted">
       {health}
       {" · "}
-      {direct ? describePathLabel(direct, m) : gt("Connection path unknown")}
+      {direct ? describePathLabel(direct, m) : gt`Connection path unknown`}
     </Text>
   );
 }
@@ -106,7 +103,7 @@ export function MeshMachinesView(props: MeshMachinesViewProps) {
               <Button
                 tone="secondary"
                 size="compact"
-                label={gt("Re-enroll")}
+                label={gt`Re-enroll`}
                 onPress={props.onEnroll}
               />
             </View>
@@ -126,7 +123,7 @@ function MachinesContent(props: MeshMachinesViewProps & { readonly identityRefus
   const kind = meshViewKind(state);
   if (kind === "loading") {
     return (
-      <View className="items-center gap-3 px-8 py-12" accessibilityLabel={gt("Loading machines")}>
+      <View className="items-center gap-3 px-8 py-12" accessibilityLabel={gt`Loading machines`}>
         <AppActivityIndicator />
         <Text className="text-foreground-muted">
           <T>Loading machines</T>
@@ -146,17 +143,17 @@ function MachinesContent(props: MeshMachinesViewProps & { readonly identityRefus
         variant="plain"
         title={problemTitle(kind, m)}
         detail={problemDetail(problem, m)}
-        actionLabel={kind === "unavailable" ? gt("Try again") : gt("Select certificate")}
+        actionLabel={kind === "unavailable" ? gt`Try again` : gt`Select certificate`}
         onAction={kind === "unavailable" ? props.onRetry : props.onChooseCertificate}
         action={
           enrollable ? (
             <View className="items-center gap-2">
               <Button
                 tone="primary"
-                label={gt("Select certificate")}
+                label={gt`Select certificate`}
                 onPress={props.onChooseCertificate}
               />
-              <Button tone="text" label={gt("Enroll this device")} onPress={props.onEnroll!} />
+              <Button tone="text" label={gt`Enroll this device`} onPress={props.onEnroll!} />
             </View>
           ) : undefined
         }
@@ -167,9 +164,9 @@ function MachinesContent(props: MeshMachinesViewProps & { readonly identityRefus
     return (
       <EmptyState
         variant="plain"
-        title={gt("No machines")}
-        detail={gt("The hub lists no machines for this certificate.")}
-        actionLabel={gt("Refresh")}
+        title={gt`No machines`}
+        detail={gt`The hub lists no machines for this certificate.`}
+        actionLabel={gt`Refresh`}
         onAction={props.onRetry}
       />
     );
@@ -191,21 +188,18 @@ function MachinesContent(props: MeshMachinesViewProps & { readonly identityRefus
         <Notice
           tone="danger"
           icon="exclamationmark.triangle"
-          message={gt("{title}. {detail}", {
-            title: problemTitle(state.problem.kind, m),
-            detail: problemDetail(state.problem, m),
-          })}
+          message={gt`${{ title: problemTitle(state.problem.kind, m) }}. ${{ detail: problemDetail(state.problem, m) }}`}
         />
       ) : null}
       {lastList ? <Text className="px-1 text-sm text-foreground-muted">{lastList}</Text> : null}
       {state.checkedAt !== null && !isLastList ? (
         <Text className="px-1 text-xs text-foreground-muted">
-          {gt("Machine list checked {time}", { time: formatCheckedAt(state.checkedAt) })}
+          {gt`Machine list checked ${{ time: formatCheckedAt(state.checkedAt) }}`}
         </Text>
       ) : null}
       {props.fleetCheckedAt !== null ? (
         <Text className="px-1 text-xs text-foreground-muted">
-          {gt("T3 status checked {time}", { time: formatCheckedAt(props.fleetCheckedAt) })}
+          {gt`T3 status checked ${{ time: formatCheckedAt(props.fleetCheckedAt) }}`}
         </Text>
       ) : null}
       <View className="overflow-hidden rounded-[26px] border-continuous bg-grouped-card">
@@ -223,7 +217,7 @@ function MachinesContent(props: MeshMachinesViewProps & { readonly identityRefus
                   <Text textRole="body" className="text-foreground">
                     {machine.name}
                     <Text className="text-sm text-foreground-muted">
-                      {`  ${machine.online ? gt("Tunnel up") : gt("Tunnel down")}`}
+                      {`  ${machine.online ? gt`Tunnel up` : gt`Tunnel down`}`}
                     </Text>
                   </Text>
                   <MachineStatus
@@ -243,15 +237,15 @@ function MachinesContent(props: MeshMachinesViewProps & { readonly identityRefus
                     <Button
                       tone="secondary"
                       size="compact"
-                      label={gt("Open", { $context: "verb, opens a paired machine" })}
-                      accessibilityLabel={gt("Open {name}", { name: machine.name })}
+                      label={gt({ context: "verb, opens a paired machine" })`Open`}
+                      accessibilityLabel={gt`Open ${{ name: machine.name }}`}
                       onPress={() => props.onOpen(environmentId)}
                     />
                     <Button
                       tone="text"
                       size="compact"
-                      label={gt("Settings")}
-                      accessibilityLabel={gt("Settings for {name}", { name: machine.name })}
+                      label={gt`Settings`}
+                      accessibilityLabel={gt`Settings for ${{ name: machine.name }}`}
                       onPress={() => props.onSettings(environmentId)}
                     />
                   </View>
@@ -259,8 +253,8 @@ function MachinesContent(props: MeshMachinesViewProps & { readonly identityRefus
                   <Button
                     tone="primary"
                     size="compact"
-                    label={gt("Pair", { $context: "verb, pairs a machine" })}
-                    accessibilityLabel={gt("Pair {name}", { name: machine.name })}
+                    label={gt({ context: "verb, pairs a machine" })`Pair`}
+                    accessibilityLabel={gt`Pair ${{ name: machine.name }}`}
                     onPress={() => props.onPair(machine)}
                   />
                 )}
