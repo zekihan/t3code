@@ -53,15 +53,15 @@ export function MeshHomeMachinesList(props: {
 
   return (
     <View className={props.inList ? "gap-2 px-4 pb-3" : "mt-4 gap-2"}>
-      <Text className="text-sm font-semibold text-foreground">{gt("Unpaired mesh machines")}</Text>
+      <Text className="text-sm font-semibold text-foreground">{gt`Unpaired mesh machines`}</Text>
       {props.machines.map((machine) => (
         <View key={machine.name} className="flex-row items-center justify-between gap-2">
           <Text className="flex-1 text-sm text-foreground">{machine.name}</Text>
           <Button
             size="compact"
             tone="secondary"
-            label={gt("Pair", { $context: "verb, pairs a machine" })}
-            accessibilityLabel={gt("Pair {name}", { name: machine.name })}
+            label={gt({ context: "verb, pairs a machine" })`Pair`}
+            accessibilityLabel={gt`Pair ${{ name: machine.name }}`}
             onPress={() => props.onPair(machine)}
           />
         </View>

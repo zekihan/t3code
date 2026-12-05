@@ -13,10 +13,8 @@ export function MeshFleetNotificationsToggle() {
   const gt = useGT();
   const [enabled, setEnabled] = useState(isFleetNotificationsEnabled);
   const [busy, setBusy] = useState(false);
-  const label = gt("Notify me about fleet changes");
-  const explanation = gt(
-    "Allow Android notifications for machine outages, recoveries, fleet alerts, and device certificate problems.",
-  );
+  const label = gt`Notify me about fleet changes`;
+  const explanation = gt`Allow Android notifications for machine outages, recoveries, fleet alerts, and device certificate problems.`;
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Android Settings can change notification permission while the app is away
   useEffect(() => {
@@ -33,11 +31,11 @@ export function MeshFleetNotificationsToggle() {
         await setFleetNotificationsEnabled(next, {
           title: label,
           message: explanation,
-          buttonPositive: gt("Continue", { $context: "request Android notification permission" }),
+          buttonPositive: gt({ context: "request Android notification permission" })`Continue`,
         }),
       );
     } catch {
-      Alert.alert(gt("Could not update fleet notifications."));
+      Alert.alert(gt`Could not update fleet notifications.`);
     }
     setBusy(false);
   }
