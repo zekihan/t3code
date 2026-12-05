@@ -48,23 +48,21 @@ function EnrollmentForm(props: {
   const problem = name.length === 0 ? null : identityProblem(name, m);
   const ready = identityProblem(name, m) === null && token.trim().length > 0;
   return (
-    <View className="gap-3" accessibilityLabel={gt("Enroll this device")}>
+    <View className="gap-3" accessibilityLabel={gt`Enroll this device`}>
       <View className="gap-2 rounded-[26px] border-continuous bg-grouped-card px-4 py-4">
         <Text textRole="body" className="font-t3-medium text-foreground">
-          {props.reenroll ? gt("Re-enroll this device") : gt("Enroll this device")}
+          {props.reenroll ? gt`Re-enroll this device` : gt`Enroll this device`}
         </Text>
         <Text className="text-sm text-foreground-muted">
           {props.reenroll
-            ? gt("A new key replaces the current one as soon as the hub accepts the token.")
-            : gt(
-                "This device gets its own identity, with a key that never leaves the Android Keystore.",
-              )}
+            ? gt`A new key replaces the current one as soon as the hub accepts the token.`
+            : gt`This device gets its own identity, with a key that never leaves the Android Keystore.`}
         </Text>
         <Text className="pt-2 text-xs text-foreground-muted">
           <T>Identity name</T>
         </Text>
         <AppTextInput
-          accessibilityLabel={gt("Identity name")}
+          accessibilityLabel={gt`Identity name`}
           value={identity}
           editable={!enrolling}
           autoCapitalize="none"
@@ -89,12 +87,12 @@ function EnrollmentForm(props: {
           <T>Enrollment token</T>
         </Text>
         <AppTextInput
-          accessibilityLabel={gt("Enrollment token")}
+          accessibilityLabel={gt`Enrollment token`}
           value={token}
           editable={!enrolling}
           autoCapitalize="none"
           autoCorrect={false}
-          placeholder={gt("Paste the one-time token")}
+          placeholder={gt`Paste the one-time token`}
           onChangeText={setToken}
         />
         <MeshEnrollmentScanner disabled={enrolling} onToken={setToken} />
@@ -107,7 +105,7 @@ function EnrollmentForm(props: {
         </Text>
       </View>
       {enrolling ? (
-        <View className="flex-row items-center gap-3 px-1" accessibilityLabel={gt("Enrolling")}>
+        <View className="flex-row items-center gap-3 px-1" accessibilityLabel={gt`Enrolling`}>
           <AppActivityIndicator />
           <Text className="text-foreground-muted">
             <T>
@@ -126,12 +124,12 @@ function EnrollmentForm(props: {
       <View className="flex-row gap-3">
         <Button
           tone="primary"
-          label={props.reenroll ? gt("Re-enroll") : gt("Enroll")}
+          label={props.reenroll ? gt`Re-enroll` : gt`Enroll`}
           disabled={!ready}
           loading={enrolling}
           onPress={() => props.onSubmit(name, token.trim())}
         />
-        <Button tone="text" label={gt("Cancel")} disabled={enrolling} onPress={props.onCancel} />
+        <Button tone="text" label={gt`Cancel`} disabled={enrolling} onPress={props.onCancel} />
       </View>
     </View>
   );
@@ -185,20 +183,20 @@ function EnrollmentStatusCard(props: {
       <View className="flex-row flex-wrap gap-3">
         <Button
           tone="secondary"
-          label={gt("Renew now")}
+          label={gt`Renew now`}
           disabled={working || status.state !== "valid"}
           loading={state.busy === "renew"}
           onPress={props.onRenew}
         />
         <Button
           tone="secondary"
-          label={gt("Re-enroll")}
+          label={gt`Re-enroll`}
           disabled={working}
           onPress={props.onReenroll}
         />
         <Button
           tone="danger"
-          label={gt("Remove enrollment")}
+          label={gt`Remove enrollment`}
           disabled={working}
           loading={state.busy === "remove"}
           onPress={props.onRemove}
@@ -218,16 +216,14 @@ export function MeshEnrollmentView(props: MeshEnrollmentViewProps) {
     return (
       <EmptyState
         variant="plain"
-        title={gt("Enrollment needs the Android app")}
-        detail={gt(
-          "Device enrollment keeps its key in the Android Keystore, which this build does not have.",
-        )}
+        title={gt`Enrollment needs the Android app`}
+        detail={gt`Device enrollment keeps its key in the Android Keystore, which this build does not have.`}
       />
     );
   }
   if (kind === "loading") {
     return (
-      <View className="items-center gap-3 px-8 py-12" accessibilityLabel={gt("Loading enrollment")}>
+      <View className="items-center gap-3 px-8 py-12" accessibilityLabel={gt`Loading enrollment`}>
         <AppActivityIndicator />
       </View>
     );
@@ -236,11 +232,9 @@ export function MeshEnrollmentView(props: MeshEnrollmentViewProps) {
     return (
       <EmptyState
         variant="plain"
-        title={gt("This device is not enrolled")}
-        detail={gt(
-          "Enroll with a one-time token to give this device its own mesh identity. Its key is created in the Android Keystore and cannot be exported. Until then mesh hosts use the certificate chosen in KeyChain.",
-        )}
-        actionLabel={gt("Enroll this device")}
+        title={gt`This device is not enrolled`}
+        detail={gt`Enroll with a one-time token to give this device its own mesh identity. Its key is created in the Android Keystore and cannot be exported. Until then mesh hosts use the certificate chosen in KeyChain.`}
+        actionLabel={gt`Enroll this device`}
         onAction={() => setFormOpen(true)}
       />
     );
@@ -267,11 +261,9 @@ export function MeshEnrollmentView(props: MeshEnrollmentViewProps) {
       onReenroll={() => setFormOpen(true)}
       onRemove={() =>
         Dialog.confirm({
-          title: gt("Remove enrollment?"),
-          message: gt(
-            "The key is deleted from the Android Keystore. Mesh hosts go back to the certificate chosen in KeyChain, if there is one.",
-          ),
-          confirmText: gt("Remove", { $context: "button that confirms removing the enrollment" }),
+          title: gt`Remove enrollment?`,
+          message: gt`The key is deleted from the Android Keystore. Mesh hosts go back to the certificate chosen in KeyChain, if there is one.`,
+          confirmText: gt({ context: "button that confirms removing the enrollment" })`Remove`,
           destructive: true,
           onConfirm: props.onRemove,
         })

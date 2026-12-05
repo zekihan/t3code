@@ -6,28 +6,18 @@ import { m } from "../i18n/messages";
 function identityChoiceMessage(origin: string, reason: string): string {
   if (reason === "missing")
     return m(
-      msg(
-        "{origin} needs a client certificate: the saved one is no longer available. Choose it again?",
-        { origin },
-      ),
+      msg`${{ origin }} needs a client certificate: the saved one is no longer available. Choose it again?`,
     );
   if (reason === "expired")
     return m(
-      msg("{origin} needs a client certificate: the saved one is expired. Choose it again?", {
-        origin,
-      }),
+      msg`${{ origin }} needs a client certificate: the saved one is expired. Choose it again?`,
     );
   if (reason === "invalid")
     return m(
-      msg("{origin} needs a client certificate: the saved one is invalid. Choose it again?", {
-        origin,
-      }),
+      msg`${{ origin }} needs a client certificate: the saved one is invalid. Choose it again?`,
     );
   return m(
-    msg("{origin} needs a client certificate: the saved one is {reason}. Choose it again?", {
-      origin,
-      reason,
-    }),
+    msg`${{ origin }} needs a client certificate: the saved one is ${{ reason }}. Choose it again?`,
   );
 }
 
@@ -43,7 +33,7 @@ export function confirmIdentityChoice(origin: string, reason: string): Promise<b
       [
         { text: m(msg("Not now")), style: "cancel", onPress: () => resolve(false) },
         {
-          text: m(msg("Choose", { $context: "button, opens the certificate picker" })),
+          text: m(msg({ context: "button, opens the certificate picker" })`Choose`),
           onPress: () => resolve(true),
         },
       ],

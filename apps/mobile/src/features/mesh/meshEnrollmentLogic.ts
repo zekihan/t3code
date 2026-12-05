@@ -1,4 +1,4 @@
-import { msg } from "gt-react-native";
+import { msg, plural, part } from "gt-react-native";
 
 import { m, type MessageResolver } from "../../i18n/messages";
 import type { EnrollmentFailure, EnrollmentStatus } from "./meshEnrollment.types";
@@ -50,10 +50,7 @@ export function describeMeshIdentityWarning(
     return {
       kind: "refused" as const,
       message: resolve(
-        msg(
-          "The hub refused this device's enrolled certificate. This can block access to every mesh host. To re-enroll, mint a new token on the hub with {command}.",
-          { command },
-        ),
+        msg`The hub refused this device's enrolled certificate. This can block access to every mesh host. To re-enroll, mint a new token on the hub with ${{ command }}.`,
       ),
     };
   }
@@ -61,9 +58,7 @@ export function describeMeshIdentityWarning(
   return {
     kind: "renewal-failed" as const,
     message: resolve(
-      msg("The last renewal failed. To re-enroll, mint a new token on the hub with {command}.", {
-        command,
-      }),
+      msg`The last renewal failed. To re-enroll, mint a new token on the hub with ${{ command }}.`,
     ),
   };
 }
@@ -74,10 +69,7 @@ export function identityProblem(name: string, resolve: MessageResolver = m): str
   if (name.length > MAX_IDENTITY_LENGTH) return resolve(msg("That name is too long."));
   if (DEVICE_IDENTITY.test(name)) return null;
   return resolve(
-    msg(
-      "Use the form {example}: lowercase letters, digits and hyphens, starting with {prefix} and ending with {suffix}.",
-      { example: "device-z-phone-mesh", prefix: "device-", suffix: "-mesh" },
-    ),
+    msg`Use the form ${{ example: "device-z-phone-mesh" }}: lowercase letters, digits and hyphens, starting with ${{ prefix: "device-" }} and ending with ${{ suffix: "-mesh" }}.`,
   );
 }
 
@@ -147,19 +139,16 @@ export function summarizeEnrollment(
   const daysLeft = Math.ceil((status.notAfter - now) / DAY);
   const expires =
     status.notAfter <= now
-      ? resolve(msg("Expired on {date}", { date: formatDay(status.notAfter) }))
+      ? resolve(msg`Expired on ${{ date: formatDay(status.notAfter) }}`)
       : resolve(
-          msg("Expires {date} ({count, plural, one {{count} day} other {{count} days}} left)", {
-            date: formatDay(status.notAfter),
-            count: daysLeft,
-          }),
+          msg`Expires ${{ date: formatDay(status.notAfter) }} (${plural({ count: daysLeft }, { one: part`${{ count: daysLeft }} day`, other: part`${{ count: daysLeft }} days` })} left)`,
         );
   const renewal =
     status.state !== "valid"
       ? resolve(msg("Not renewing: this device must be enrolled again."))
       : status.renewalDue
         ? resolve(msg("Renewal is due. It runs when the app next opens, or tap Renew now."))
-        : resolve(msg("Renews automatically from {date}.", { date: formatDay(status.renewAt) }));
+        : resolve(msg`Renews automatically from ${{ date: formatDay(status.renewAt) }}.`);
   const reenroll: Record<string, string> = {
     reenroll: msg(
       "The hub no longer accepts this device's certificate, for example because a renewal went through but its answer was lost. Re-enroll this device with a new token.",
@@ -171,7 +160,7 @@ export function summarizeEnrollment(
   };
   const needsReenroll = reenroll[status.state];
   return {
-    headline: resolve(msg("Enrolled as {identity}", { identity: status.identity })),
+    headline: resolve(msg`Enrolled as ${{ identity: status.identity }}`),
     expires,
     renewal,
     key: status.exportable
@@ -179,9 +168,7 @@ export function summarizeEnrollment(
       : resolve(PROTECTION_LABELS[status.protection]),
     previous: status.previous
       ? resolve(
-          msg("The previous key is kept until {date}.", {
-            date: formatDay(status.previous.keepUntil),
-          }),
+          msg`The previous key is kept until ${{ date: formatDay(status.previous.keepUntil) }}.`,
         )
       : null,
     lastRenewalProblem:
@@ -189,7 +176,7 @@ export function summarizeEnrollment(
         ? null
         : status.lastError === "offline"
           ? resolve(msg("The last renewal check could not reach the hub. It will try again."))
-          : resolve(msg("The last renewal check failed ({error}).", { error: status.lastError })),
+          : resolve(msg`The last renewal check failed (${{ error: status.lastError }}).`),
     needsReenroll: needsReenroll === undefined ? null : resolve(needsReenroll),
   };
 }

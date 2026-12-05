@@ -1,4 +1,4 @@
-import { msg } from "gt-react-native";
+import { msg, type Msg } from "gt-react-native";
 
 import { m, type MessageResolver } from "../../i18n/messages";
 import type { LocalNetworkRequestResult, LocalNetworkState } from "./localNetwork.types";
@@ -9,11 +9,8 @@ export type LocalNetworkTrigger = "mesh-screen" | "add-environment";
 /** Marked, still English: resolve it with `m` or `useMessages()` where it is shown. */
 export const LOCAL_NETWORK_DENIED = msg("Local network access denied. Allow it in Settings.");
 
-const RATIONALE: Readonly<Record<LocalNetworkTrigger, string>> = {
-  "mesh-screen": msg(
-    "Android 17 asks before an app talks to devices on your home network. {product} uses it to reach your machines directly when you are at home.",
-    { product: "T3 Mesh" },
-  ),
+const RATIONALE: Readonly<Record<LocalNetworkTrigger, string | Msg>> = {
+  "mesh-screen": msg`Android 17 asks before an app talks to devices on your home network. ${{ product: "T3 Mesh" }} uses it to reach your machines directly when you are at home.`,
   "add-environment": msg(
     "Android 17 asks before an app talks to devices on your local network, and this address is on it.",
   ),
