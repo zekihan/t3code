@@ -8,6 +8,7 @@ const MESH_CATALOGS: Readonly<Record<string, () => Record<string, unknown>>> = {
   de: () => require("./i18n/de.json"),
   ja: () => require("./i18n/ja.json"),
   ko: () => require("./i18n/ko.json"),
+  pl: () => require("./i18n/pl.json"),
   ru: () => require("./i18n/ru.json"),
   sv: () => require("./i18n/sv.json"),
 };

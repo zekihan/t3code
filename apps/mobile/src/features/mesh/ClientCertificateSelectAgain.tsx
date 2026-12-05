@@ -21,15 +21,15 @@ export function ClientCertificateSelectAgain(props: {
       })
       .catch((error: unknown) => {
         Dialog.alert(
-          gt("Client certificate"),
-          error instanceof Error ? error.message : gt("Could not select certificate."),
+          gt`Client certificate`,
+          error instanceof Error ? error.message : gt`Could not select certificate.`,
         );
       })
       .finally(() => setBusy(false));
   };
   return (
     <View className="flex-row px-4 pb-3.5">
-      <Button label={gt("Select certificate")} size="compact" loading={busy} onPress={choose} />
+      <Button label={gt`Select certificate`} size="compact" loading={busy} onPress={choose} />
     </View>
   );
 }

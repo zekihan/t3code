@@ -25,18 +25,12 @@ export function problemDetail(problem: MeshProblem, resolve: MessageResolver = m
       return (
         problem.message ??
         resolve(
-          msg(
-            "{host} lists your machines for the client certificate installed on this phone. Select it to continue.",
-            { host: HUB_HOST },
-          ),
+          msg`${{ host: HUB_HOST }} lists your machines for the client certificate installed on this phone. Select it to continue.`,
         )
       );
     case "refused":
       return resolve(
-        msg(
-          "{host} answered HTTP {status}: this certificate is not admitted. Select another one if you have it.",
-          { host: HUB_HOST, status: String(problem.status) },
-        ),
+        msg`${{ host: HUB_HOST }} answered HTTP ${{ status: String(problem.status) }}: this certificate is not admitted. Select another one if you have it.`,
       );
     case "unavailable":
       return problem.message;
