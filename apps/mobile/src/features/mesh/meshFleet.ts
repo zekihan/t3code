@@ -1,4 +1,4 @@
-import { msg } from "gt-react-native";
+import { msg, plural, part, type Msg } from "gt-react-native";
 
 import { m, type MessageResolver } from "../../i18n/messages";
 import { meshViewerOrigin } from "./meshViewerUrl";
@@ -141,7 +141,7 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
 export function formatPath(path: MeshPath | null, resolve: MessageResolver = m): string {
-  return path ?? resolve(msg("unknown", { $context: "network path of a connection" }));
+  return path ?? resolve(msg({ context: "network path of a connection" })`unknown`);
 }
 
 /** "Up 3h 12m", "Up 2d 4h"; null when the hub gave no start time. */
@@ -154,21 +154,15 @@ export function formatTunnelUptime(
   const elapsed = Math.max(0, now - connectedSince);
   if (elapsed < MINUTE) return resolve(msg("Up less than a minute"));
   if (elapsed < HOUR) {
-    return resolve(msg("Up {minutes}m", { minutes: String(Math.floor(elapsed / MINUTE)) }));
+    return resolve(msg`Up ${{ minutes: String(Math.floor(elapsed / MINUTE)) }}m`);
   }
   if (elapsed < DAY) {
     return resolve(
-      msg("Up {hours}h {minutes}m", {
-        hours: String(Math.floor(elapsed / HOUR)),
-        minutes: String(Math.floor((elapsed % HOUR) / MINUTE)),
-      }),
+      msg`Up ${{ hours: String(Math.floor(elapsed / HOUR)) }}h ${{ minutes: String(Math.floor((elapsed % HOUR) / MINUTE)) }}m`,
     );
   }
   return resolve(
-    msg("Up {days}d {hours}h", {
-      days: String(Math.floor(elapsed / DAY)),
-      hours: String(Math.floor((elapsed % DAY) / HOUR)),
-    }),
+    msg`Up ${{ days: String(Math.floor(elapsed / DAY)) }}d ${{ hours: String(Math.floor((elapsed % DAY) / HOUR)) }}h`,
   );
 }
 
@@ -180,14 +174,10 @@ export function formatServiceUnavailable(
   if (since === null || now - since < MINUTE) return resolve(msg("T3 unavailable"));
   const elapsed = Math.max(0, now - since);
   if (elapsed < HOUR)
-    return resolve(
-      msg("T3 unavailable for {count}m", { count: String(Math.floor(elapsed / MINUTE)) }),
-    );
+    return resolve(msg`T3 unavailable for ${{ count: String(Math.floor(elapsed / MINUTE)) }}m`);
   if (elapsed < DAY)
-    return resolve(
-      msg("T3 unavailable for {count}h", { count: String(Math.floor(elapsed / HOUR)) }),
-    );
-  return resolve(msg("T3 unavailable for {count}d", { count: String(Math.floor(elapsed / DAY)) }));
+    return resolve(msg`T3 unavailable for ${{ count: String(Math.floor(elapsed / HOUR)) }}h`);
+  return resolve(msg`T3 unavailable for ${{ count: String(Math.floor(elapsed / DAY)) }}d`);
 }
 
 export interface CertificateExpiry {
@@ -212,16 +202,10 @@ export function formatCertificateExpiry(
         ? resolve(msg("Certificate expired just now"))
         : ago < DAY
           ? resolve(
-              msg(
-                "{count, plural, one {Certificate expired {count} hour ago} other {Certificate expired {count} hours ago}}",
-                { count: Math.floor(ago / HOUR) },
-              ),
+              msg`${plural({ count: Math.floor(ago / HOUR) }, { one: part`Certificate expired ${{ count: Math.floor(ago / HOUR) }} hour ago`, other: part`Certificate expired ${{ count: Math.floor(ago / HOUR) }} hours ago` })}`,
             )
           : resolve(
-              msg(
-                "{count, plural, one {Certificate expired {count} day ago} other {Certificate expired {count} days ago}}",
-                { count: Math.floor(ago / DAY) },
-              ),
+              msg`${plural({ count: Math.floor(ago / DAY) }, { one: part`Certificate expired ${{ count: Math.floor(ago / DAY) }} day ago`, other: part`Certificate expired ${{ count: Math.floor(ago / DAY) }} days ago` })}`,
             );
     return { label, warn: true };
   }
@@ -230,23 +214,17 @@ export function formatCertificateExpiry(
       ? resolve(msg("Certificate expires in under an hour"))
       : remaining < DAY
         ? resolve(
-            msg(
-              "{count, plural, one {Certificate expires in {count} hour} other {Certificate expires in {count} hours}}",
-              { count: Math.floor(remaining / HOUR) },
-            ),
+            msg`${plural({ count: Math.floor(remaining / HOUR) }, { one: part`Certificate expires in ${{ count: Math.floor(remaining / HOUR) }} hour`, other: part`Certificate expires in ${{ count: Math.floor(remaining / HOUR) }} hours` })}`,
           )
         : resolve(
-            msg(
-              "{count, plural, one {Certificate expires in {count} day} other {Certificate expires in {count} days}}",
-              { count: Math.floor(remaining / DAY) },
-            ),
+            msg`${plural({ count: Math.floor(remaining / DAY) }, { one: part`Certificate expires in ${{ count: Math.floor(remaining / DAY) }} day`, other: part`Certificate expires in ${{ count: Math.floor(remaining / DAY) }} days` })}`,
           );
   return { label, warn: remaining < CERT_WARNING_DAYS * DAY };
 }
 
-const ALERT_LABELS: Readonly<Record<string, string>> = {
-  "cert-expiry": msg("Certificate expiring", { $context: "machine alert" }),
-  disconnected: msg("Disconnected", { $context: "machine alert" }),
+const ALERT_LABELS: Readonly<Record<string, string | Msg>> = {
+  "cert-expiry": msg({ context: "machine alert" })`Certificate expiring`,
+  disconnected: msg({ context: "machine alert" })`Disconnected`,
 };
 
 /** A known alert in the current language; an alert the app does not know is the hub's own text. */
@@ -257,10 +235,9 @@ export function formatAlert(alert: string, resolve: MessageResolver = m): string
 
 export function formatRtt(rttMs: number, resolve: MessageResolver = m): string {
   return resolve(
-    msg("{rtt} ms", {
-      rtt: String(Math.max(0, Math.round(rttMs))),
-      $context: "round-trip time in milliseconds",
-    }),
+    msg({
+      context: "round-trip time in milliseconds",
+    })`${{ rtt: String(Math.max(0, Math.round(rttMs))) }} ms`,
   );
 }
 
@@ -277,8 +254,8 @@ export function describeHubRequest(
   readonly note: string;
 } {
   return {
-    path: resolve(msg("Hub request path: {path}", { path: formatPath(request.path, resolve) })),
-    rtt: resolve(msg("Round-trip time: {rtt}", { rtt: formatRtt(request.rttMs, resolve) })),
+    path: resolve(msg`Hub request path: ${{ path: formatPath(request.path, resolve) }}`),
+    rtt: resolve(msg`Round-trip time: ${{ rtt: formatRtt(request.rttMs, resolve) }}`),
     note: resolve(
       msg("This phone's last request to the hub; the viewer connection can use a different path."),
     ),

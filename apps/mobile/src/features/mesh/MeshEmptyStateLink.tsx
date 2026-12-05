@@ -15,7 +15,7 @@ export function MeshEmptyStateLink() {
     <View className="mt-3 flex-row justify-center">
       <Button
         tone="text"
-        label={gt("Find machines on the mesh")}
+        label={gt`Find machines on the mesh`}
         onPress={() => openSettings(navigation, "SettingsMesh")}
       />
     </View>

@@ -68,16 +68,14 @@ function FleetMachineRow(props: { readonly machine: MeshFleetMachine; readonly n
         <Text textRole="body" className="min-w-0 flex-1 text-foreground">
           {machine.name}
           <Text className="text-sm text-foreground-muted">
-            {`  ${machine.online ? gt("Tunnel up") : gt("Tunnel down")}`}
+            {`  ${machine.online ? gt`Tunnel up` : gt`Tunnel down`}`}
           </Text>
         </Text>
       </View>
       <View className="gap-0.5 pl-6">
         {machine.online ? (
           <Text className="text-sm text-foreground-muted">
-            {uptime
-              ? gt("Tunnel path: {path} · {uptime}", { path, uptime })
-              : gt("Tunnel path: {path}", { path })}
+            {uptime ? gt`Tunnel path: ${{ path }} · ${{ uptime }}` : gt`Tunnel path: ${{ path }}`}
           </Text>
         ) : (
           <Text className="text-sm text-foreground-muted">
@@ -91,8 +89,8 @@ function FleetMachineRow(props: { readonly machine: MeshFleetMachine; readonly n
         ) : null}
         <Text className="text-sm text-foreground-muted">
           {machine.agentVersion
-            ? gt("Agent {version}", { version: machine.agentVersion })
-            : gt("Agent version unknown")}
+            ? gt`Agent ${{ version: machine.agentVersion }}`
+            : gt`Agent version unknown`}
         </Text>
         <Text
           className={cn(
@@ -126,7 +124,7 @@ export function MeshFleetView(props: MeshFleetViewProps) {
   const kind = meshFleetViewKind(state);
   if (kind === "loading") {
     return (
-      <View className="items-center gap-3 px-8 py-12" accessibilityLabel={gt("Loading fleet")}>
+      <View className="items-center gap-3 px-8 py-12" accessibilityLabel={gt`Loading fleet`}>
         <AppActivityIndicator />
         <Text className="text-foreground-muted">
           <T>Loading fleet</T>
@@ -140,7 +138,7 @@ export function MeshFleetView(props: MeshFleetViewProps) {
         variant="plain"
         title={problemTitle(kind, m)}
         detail={problemDetail(state.problem!, m)}
-        actionLabel={kind === "unavailable" ? gt("Try again") : gt("Select certificate")}
+        actionLabel={kind === "unavailable" ? gt`Try again` : gt`Select certificate`}
         onAction={kind === "unavailable" ? props.onRetry : props.onChooseCertificate}
       />
     );
@@ -149,9 +147,9 @@ export function MeshFleetView(props: MeshFleetViewProps) {
     return (
       <EmptyState
         variant="plain"
-        title={gt("No machines")}
-        detail={gt("The hub lists no machines for this certificate.")}
-        actionLabel={gt("Refresh")}
+        title={gt`No machines`}
+        detail={gt`The hub lists no machines for this certificate.`}
+        actionLabel={gt`Refresh`}
         onAction={props.onRetry}
       />
     );
@@ -169,17 +167,14 @@ export function MeshFleetView(props: MeshFleetViewProps) {
       {versionSummary ? (
         <Notice
           icon="exclamationmark.triangle"
-          message={gt("Agents run different versions: {versions}.", { versions: versionSummary })}
+          message={gt`Agents run different versions: ${{ versions: versionSummary }}.`}
         />
       ) : null}
       {state.problem ? (
         <Notice
           tone="danger"
           icon="exclamationmark.triangle"
-          message={gt("{title}. {detail} Showing the last status.", {
-            title: problemTitle(state.problem.kind, m),
-            detail: problemDetail(state.problem, m),
-          })}
+          message={gt`${{ title: problemTitle(state.problem.kind, m) }}. ${{ detail: problemDetail(state.problem, m) }} Showing the last status.`}
         />
       ) : null}
       <HubRequestSummary state={state} />
