@@ -1,13 +1,13 @@
-import { msg } from "gt-react-native";
+import { msg, mSource } from "gt-react-native";
 
-import { m, type MessageResolver } from "../../i18n/messages";
+import { type MessageResolver } from "../../i18n/messages";
 import type { MeshProblem } from "./useMeshMachines";
 
 const HUB_HOST = "hub.mesh.noqer.com";
 
 export function problemTitle(
   kind: "no-certificate" | "refused" | "unavailable",
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ) {
   switch (kind) {
     case "no-certificate":
@@ -19,7 +19,7 @@ export function problemTitle(
   }
 }
 
-export function problemDetail(problem: MeshProblem, resolve: MessageResolver = m) {
+export function problemDetail(problem: MeshProblem, resolve: MessageResolver = mSource) {
   switch (problem.kind) {
     case "no-certificate":
       return (

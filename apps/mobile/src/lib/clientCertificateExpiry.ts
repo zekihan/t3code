@@ -1,6 +1,6 @@
-import { msg, plural, part } from "gt-react-native";
+import { msg, plural, part, mSource } from "gt-react-native";
 
-import { m, type MessageResolver } from "../i18n/messages";
+import { type MessageResolver } from "../i18n/messages";
 import type { ClientCertificateStatus } from "./clientCertificates.types";
 
 export const CLIENT_CERTIFICATE_WARNING_DAYS = 30;
@@ -10,7 +10,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export function clientCertificateWarning(
   status: ClientCertificateStatus | null,
   now: number = Date.now(),
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string | null {
   if (status === null) return null;
   if (status.state === "missing")
@@ -30,7 +30,7 @@ export function clientCertificateWarning(
 /** Set when the saved certificate cannot be presented, so a certificate must be selected again. */
 export function clientCertificateSelectionMessage(
   status: ClientCertificateStatus | null,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string | null {
   if (status === null || status.state === "valid") return null;
   if (status.state === "expired")
