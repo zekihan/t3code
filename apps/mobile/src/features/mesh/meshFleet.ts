@@ -1,6 +1,6 @@
-import { msg, plural, part, type Msg } from "gt-react-native";
+import { msg, plural, part, type Msg, mSource } from "gt-react-native";
 
-import { m, type MessageResolver } from "../../i18n/messages";
+import { type MessageResolver } from "../../i18n/messages";
 import { meshViewerOrigin } from "./meshViewerUrl";
 
 /** Which of the hub's two entrypoints a connection came in on. */
@@ -140,7 +140,7 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-export function formatPath(path: MeshPath | null, resolve: MessageResolver = m): string {
+export function formatPath(path: MeshPath | null, resolve: MessageResolver = mSource): string {
   return path ?? resolve(msg({ context: "network path of a connection" })`unknown`);
 }
 
@@ -148,7 +148,7 @@ export function formatPath(path: MeshPath | null, resolve: MessageResolver = m):
 export function formatTunnelUptime(
   connectedSince: number | null,
   now: number,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string | null {
   if (connectedSince === null) return null;
   const elapsed = Math.max(0, now - connectedSince);
@@ -169,7 +169,7 @@ export function formatTunnelUptime(
 export function formatServiceUnavailable(
   since: number | null,
   now: number,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   if (since === null || now - since < MINUTE) return resolve(msg("T3 unavailable"));
   const elapsed = Math.max(0, now - since);
@@ -190,7 +190,7 @@ export interface CertificateExpiry {
 export function formatCertificateExpiry(
   certNotAfter: number | null,
   now: number,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): CertificateExpiry {
   if (certNotAfter === null)
     return { label: resolve(msg("Certificate expiry unknown")), warn: false };
@@ -228,12 +228,12 @@ const ALERT_LABELS: Readonly<Record<string, string | Msg>> = {
 };
 
 /** A known alert in the current language; an alert the app does not know is the hub's own text. */
-export function formatAlert(alert: string, resolve: MessageResolver = m): string {
+export function formatAlert(alert: string, resolve: MessageResolver = mSource): string {
   const label = ALERT_LABELS[alert];
   return label === undefined ? alert : resolve(label);
 }
 
-export function formatRtt(rttMs: number, resolve: MessageResolver = m): string {
+export function formatRtt(rttMs: number, resolve: MessageResolver = mSource): string {
   return resolve(
     msg({
       context: "round-trip time in milliseconds",
@@ -247,7 +247,7 @@ export function formatRtt(rttMs: number, resolve: MessageResolver = m): string {
  */
 export function describeHubRequest(
   request: MeshHubRequest,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): {
   readonly path: string;
   readonly rtt: string;
