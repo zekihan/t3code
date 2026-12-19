@@ -1,7 +1,5 @@
 import { requireOptionalNativeModule } from "expo";
-import { msg } from "gt-react-native";
-
-import { m } from "../i18n/messages";
+import { msg, getMessages } from "gt-react-native";
 
 import type {
   ClientCertificateIdentityProblem,
@@ -53,34 +51,30 @@ export const clientCertificateStatus = (url: string): Promise<ClientCertificateS
 export const onClientCertificateIdentityProblem = (
   listener: (problem: ClientCertificateIdentityProblem) => void,
 ): Subscription => native?.addListener("identityProblem", listener) ?? { remove() {} };
+async function customBuildRequired(): Promise<never> {
+  const m = await getMessages();
+  throw new Error(m(msg("Client certificates require the Android custom build.")));
+}
+async function transferCancelled(): Promise<Error> {
+  const m = await getMessages();
+  return new Error(m(msg("Transfer cancelled.")));
+}
 export const chooseClientCertificate = (url: string): Promise<string | null> => {
-  if (!native)
-    return Promise.reject(
-      new Error(m(msg("Client certificates require the Android custom build."))),
-    );
+  if (!native) return customBuildRequired();
   return native.choose(url);
 };
 export const removeClientCertificate = (url: string): Promise<void> => {
-  if (!native)
-    return Promise.reject(
-      new Error(m(msg("Client certificates require the Android custom build."))),
-    );
+  if (!native) return customBuildRequired();
   return native.remove(url);
 };
 /** Gives `url`'s origin `alias` unless it has an alias the person chose. False when it has one. */
 export const assignMeshClientCertificate = (url: string, alias: string): Promise<boolean> => {
-  if (!native)
-    return Promise.reject(
-      new Error(m(msg("Client certificates require the Android custom build."))),
-    );
+  if (!native) return customBuildRequired();
   return native.assignMeshAlias(url, alias);
 };
 /** Removes the alias the Mesh screen assigned to `url`'s origin; true when one was removed. */
 export const releaseMeshClientCertificate = (url: string): Promise<boolean> => {
-  if (!native)
-    return Promise.reject(
-      new Error(m(msg("Client certificates require the Android custom build."))),
-    );
+  if (!native) return customBuildRequired();
   return native.releaseMeshAlias(url);
 };
 /** Origins whose alias the Mesh screen assigned. */
@@ -92,7 +86,7 @@ export async function transferWithClientCertificate(
   input: ClientCertificateTransferInput,
 ): Promise<{ status: number } | null> {
   if (!native || !selectedClientCertificate(input.url)) return null;
-  if (input.signal.aborted) throw new Error(m(msg("Transfer cancelled.")));
+  if (input.signal.aborted) throw await transferCancelled();
   const id = native.createTransfer(input.url);
   const cancel = () => native.cancel(id);
   let subscription: Subscription | null = null;
@@ -104,14 +98,14 @@ export async function transferWithClientCertificate(
         })
       : null;
     input.signal.addEventListener("abort", cancel, { once: true });
-    if (input.signal.aborted) throw new Error(m(msg("Transfer cancelled.")));
+    if (input.signal.aborted) throw await transferCancelled();
     const result = await native.transfer(
       id,
       input.fileUri,
       input.upload ?? false,
       input.contentType ?? "application/octet-stream",
     );
-    if (input.signal.aborted) throw new Error(m(msg("Transfer cancelled.")));
+    if (input.signal.aborted) throw await transferCancelled();
     return result;
   } finally {
     input.signal.removeEventListener("abort", cancel);

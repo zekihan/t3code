@@ -1,7 +1,6 @@
-import { msg } from "gt-react-native";
+import { msg, useMessages } from "gt-react-native";
 import { createContext, use, useEffect, useEffectEvent, useRef, useState } from "react";
 
-import { m } from "../../i18n/messages";
 import { isAppActive } from "../../lib/appState";
 import { chooseClientCertificate } from "../../lib/clientCertificates";
 import type { MeshFleet, MeshHubRequest } from "./meshFleet";
@@ -44,6 +43,7 @@ export function useLocalMeshFleet(options: {
   readonly foregroundOnly?: boolean;
 }) {
   const { alias, status } = useClientCertificateStatus(MESH_HUB_URL);
+  const m = useMessages();
   const [state, setState] = useState<MeshFleetState>(initialState);
   const request = useRef(0);
 

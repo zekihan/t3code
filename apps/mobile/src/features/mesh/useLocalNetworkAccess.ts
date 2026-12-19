@@ -1,9 +1,8 @@
 import { Linking } from "react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { msg } from "gt-react-native";
+import { msg, getMessages } from "gt-react-native";
 
 import * as Dialog from "../../components/ui/Dialog";
-import { m } from "../../i18n/messages";
 import * as nativeApi from "./localNetwork";
 import type { LocalNetworkState } from "./localNetwork.types";
 import {
@@ -12,8 +11,9 @@ import {
   type LocalNetworkTrigger,
 } from "./localNetworkLogic";
 
-const confirmWithDialog = (title: string, message: string) =>
-  new Promise<boolean>((resolve) =>
+const confirmWithDialog = async (title: string, message: string) => {
+  const m = await getMessages();
+  return new Promise<boolean>((resolve) =>
     Dialog.confirm({
       title,
       message,
@@ -23,6 +23,7 @@ const confirmWithDialog = (title: string, message: string) =>
       onCancel: () => resolve(false),
     }),
   );
+};
 
 const defaultApi: LocalNetworkAccessApi = {
   getState: nativeApi.getLocalNetworkState,
