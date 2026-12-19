@@ -1,6 +1,5 @@
-import { msg } from "gt-react-native";
+import { msg, getMessages } from "gt-react-native";
 
-import { m } from "../../i18n/messages";
 import {
   clientCertificatesAvailable,
   selectedClientCertificate,
@@ -48,6 +47,7 @@ async function getFromHub<T>(
     deps.hasCertificate ??
     (() => clientCertificatesAvailable && selectedClientCertificate(MESH_HUB_URL) !== null);
   if (!hasCertificate()) return { kind: "no-certificate" };
+  const m = await getMessages();
   const now = deps.now ?? (() => performance.now());
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), deps.timeoutMs ?? MESH_FETCH_TIMEOUT_MS);
@@ -91,7 +91,7 @@ export async function fetchMeshMachines(deps: MeshFetchDeps = {}): Promise<MeshF
   const result = await getFromHub(
     MESH_MACHINES_URL,
     parseMeshMachines,
-    m(msg("The hub's answer was not a machine list.")),
+    (await getMessages())(msg("The hub's answer was not a machine list.")),
     deps,
   );
   return result.kind === "ok" ? { kind: "ok", machines: result.value } : result;
@@ -114,7 +114,7 @@ export async function fetchMeshFleet(deps: MeshFetchDeps = {}): Promise<MeshFlee
   const result = await getFromHub(
     MESH_FLEET_URL,
     parseMeshFleet,
-    m(msg("The hub's answer was not a fleet status.")),
+    (await getMessages())(msg("The hub's answer was not a fleet status.")),
     deps,
   );
   return result.kind === "ok" ? { kind: "ok", fleet: result.value, rttMs: result.rttMs } : result;

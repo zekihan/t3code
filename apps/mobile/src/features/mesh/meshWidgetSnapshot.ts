@@ -1,6 +1,6 @@
-import { msg } from "gt-react-native";
+import { msg, mSource } from "gt-react-native";
 
-import { m, type MessageResolver } from "../../i18n/messages";
+import { type MessageResolver } from "../../i18n/messages";
 import type { WidgetTheme } from "../../widgets/widgetTheme";
 import type { DirectStatus } from "./meshDirect.types";
 import type { EnrollmentStatus } from "./meshEnrollment.types";
@@ -42,7 +42,7 @@ export function buildMeshWidgetSnapshot(
     readonly now: number;
     readonly locale: string;
   },
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): MeshWidgetSnapshot {
   const machines = input.fleet?.machines;
   const up = machines?.filter(

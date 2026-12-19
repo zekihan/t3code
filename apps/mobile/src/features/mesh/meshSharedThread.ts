@@ -1,8 +1,7 @@
 import { fetch } from "expo/fetch";
 import type { SharePayload } from "expo-sharing";
-import { msg } from "gt-react-native";
+import { msg, getMessages } from "gt-react-native";
 
-import { m } from "../../i18n/messages";
 import {
   clientCertificatesAvailable,
   selectedClientCertificate,
@@ -28,7 +27,8 @@ function parseMeshThreadUrl(value: string) {
   }
 }
 
-function certificateError(cause?: unknown): Error {
+async function certificateError(cause?: unknown): Promise<Error> {
+  const m = await getMessages();
   return new Error(
     m(
       msg(
@@ -59,7 +59,7 @@ export async function resolveMeshSharedThread(
   // Only a paired machine's thread can open. This also keeps settings pages, which share the
   // bare /:environmentId/:threadId shape, in upstream's draft flow.
   if (!isPairedEnvironment(environmentId)) return null;
-  if (!selectedClientCertificate(link.origin)) throw certificateError();
+  if (!selectedClientCertificate(link.origin)) throw await certificateError();
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), MESH_FETCH_TIMEOUT_MS);
@@ -73,7 +73,7 @@ export async function resolveMeshSharedThread(
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return link.target;
   } catch (cause) {
-    throw certificateError(cause);
+    throw await certificateError(cause);
   } finally {
     clearTimeout(timeout);
   }
