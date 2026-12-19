@@ -194,13 +194,13 @@ function PairingForm({
   };
 
   const handleQrScan = ({ data }: { readonly data: string }) => {
-    if (scannerLocked || scanComplete) {
+    if (scannerLocked || scannerPaused) {
       return;
     }
 
     if (meshPairing) {
       const result = meshPairing.readScan(data);
-      setScanComplete(true);
+      setScannerPaused(true);
       clearError();
       if ("code" in result) {
         setCodeInput(result.code);
@@ -250,7 +250,7 @@ function PairingForm({
     const outcome = await onConnectPress(pairingUrl, routeFor);
     if (!mountedRef.current) return;
     setIsSubmitting(false);
-    setSubmitError(explainConnectionError(outcome.error, lanHost, lanState ?? "not-required"));
+    setSubmitError(explainConnectionError(outcome.error, lanHost, lanState ?? "not-required", m));
     if (!navigation.isFocused()) return;
     void Haptics.notificationAsync(
       outcome.ok
