@@ -1,6 +1,6 @@
-import { msg, type Msg } from "gt-react-native";
+import { msg, type Msg, mSource, getMessages } from "gt-react-native";
 
-import { m, type MessageResolver } from "../../i18n/messages";
+import { type MessageResolver } from "../../i18n/messages";
 import type { LocalNetworkRequestResult, LocalNetworkState } from "./localNetwork.types";
 
 /** The moments the person is asked, at most once each per app start. */
@@ -18,7 +18,7 @@ const RATIONALE: Readonly<Record<LocalNetworkTrigger, string | Msg>> = {
 
 export const localNetworkRationale = (
   trigger: LocalNetworkTrigger,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string => resolve(RATIONALE[trigger]);
 
 const IPV4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
@@ -78,9 +78,10 @@ export function createAskOnce(api: LocalNetworkAccessApi) {
     const state = await api.getState();
     if (state !== "denied" || asked.has(trigger)) return state;
     asked.add(trigger);
+    const m = await getMessages();
     const agreed = await api.confirm(
       m(msg("Allow local network access?")),
-      localNetworkRationale(trigger),
+      localNetworkRationale(trigger, m),
     );
     if (!agreed) return state;
     return (await api.request()).state;
@@ -104,7 +105,7 @@ export function explainConnectionError(
   error: string | null,
   host: string | null,
   state: LocalNetworkState,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
   rawError: string | null = null,
 ): string | null {
   if (error === null || host === null) return error;

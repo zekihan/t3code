@@ -1,6 +1,6 @@
-import { msg, plural, part } from "gt-react-native";
+import { msg, plural, part, mSource } from "gt-react-native";
 
-import { m, type MessageResolver } from "../../i18n/messages";
+import { type MessageResolver } from "../../i18n/messages";
 import type { EnrollmentFailure, EnrollmentStatus } from "./meshEnrollment.types";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -22,7 +22,7 @@ export const isEnrolledAlias = (alias: string | null | undefined): boolean =>
 export function describeMeshIdentityWarning(
   status: EnrollmentStatus | null,
   refusedCredential: { readonly alias: string; readonly startedAt: number } | undefined,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ) {
   if (status === null) return null;
   if (status.state === "expired") {
@@ -64,7 +64,7 @@ export function describeMeshIdentityWarning(
 }
 
 /** Null when `name` is a valid device identity, else what is wrong with it. */
-export function identityProblem(name: string, resolve: MessageResolver = m): string | null {
+export function identityProblem(name: string, resolve: MessageResolver = mSource): string | null {
   if (name.length === 0) return resolve(msg("Enter this device's name."));
   if (name.length > MAX_IDENTITY_LENGTH) return resolve(msg("That name is too long."));
   if (DEVICE_IDENTITY.test(name)) return null;
@@ -96,7 +96,7 @@ const TITLES: Readonly<Record<string, string>> = {
 /** An error from the native module as a title and the native message. */
 export function describeEnrollmentFailure(
   error: unknown,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): EnrollmentFailure {
   const code =
     typeof error === "object" && error !== null && "code" in error && typeof error.code === "string"
@@ -134,7 +134,7 @@ interface EnrollmentSummary {
 export function summarizeEnrollment(
   status: EnrollmentStatus,
   now: number,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): EnrollmentSummary {
   const daysLeft = Math.ceil((status.notAfter - now) / DAY);
   const expires =
@@ -187,7 +187,7 @@ export function renewNotice(
     readonly outcome: string;
     readonly message?: string;
   },
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   switch (result.outcome) {
     case "renewed":

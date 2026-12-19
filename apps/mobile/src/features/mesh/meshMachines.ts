@@ -1,6 +1,6 @@
-import { msg } from "gt-react-native";
+import { msg, mSource } from "gt-react-native";
 
-import { m, type MessageResolver } from "../../i18n/messages";
+import { type MessageResolver } from "../../i18n/messages";
 import { meshViewerOrigin } from "./meshViewerUrl";
 
 export interface MeshMachine {
@@ -86,7 +86,7 @@ export function serializeMeshMachines(machines: readonly MeshMachine[], checkedA
 export function formatLastSeen(
   lastSeen: number | null,
   now: number,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   if (lastSeen === null) return resolve(msg("Never seen"));
   const minutes = Math.floor(Math.max(0, now - lastSeen) / 60_000);
