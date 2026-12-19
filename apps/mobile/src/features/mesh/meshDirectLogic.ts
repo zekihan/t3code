@@ -1,6 +1,6 @@
-import { msg } from "gt-react-native";
+import { msg, mSource } from "gt-react-native";
 
-import { m, type MessageResolver } from "../../i18n/messages";
+import { type MessageResolver } from "../../i18n/messages";
 import { LOCAL_NETWORK_DENIED } from "./localNetworkLogic";
 import type { DirectFailure, DirectStatus, DirectViewerReason } from "./meshDirect.types";
 
@@ -17,7 +17,10 @@ const REASONS: Readonly<Record<DirectViewerReason, string>> = {
 };
 
 /** "Direct (LAN)" or "Viewer host": the path the environment's requests take. */
-export function describePathLabel(status: DirectStatus, resolve: MessageResolver = m): string {
+export function describePathLabel(
+  status: DirectStatus,
+  resolve: MessageResolver = mSource,
+): string {
   return status.path === "direct"
     ? resolve(msg`Direct (${{ network: status.network ?? "LAN" }})`)
     : resolve(msg("Viewer host"));
@@ -26,7 +29,7 @@ export function describePathLabel(status: DirectStatus, resolve: MessageResolver
 /** Why the path is what it is, for the line under the label; null when it needs no explanation. */
 export function describePathReason(
   status: DirectStatus,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string | null {
   if (status.path === "direct") {
     return status.identity === "previous"
@@ -41,14 +44,17 @@ export function describePathReason(
   return describeViewerReason(status.reason, resolve);
 }
 
-export function describeViewerReason(reason: string, resolve: MessageResolver = m): string | null {
+export function describeViewerReason(
+  reason: string,
+  resolve: MessageResolver = mSource,
+): string | null {
   return Object.hasOwn(REASONS, reason) ? resolve(REASONS[reason as DirectViewerReason]) : null;
 }
 
 /** A certificate or authorization failure on the direct path, worded for the person. */
 export function describeDirectFailure(
   failure: DirectFailure,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   switch (failure.kind) {
     case "certificate":
@@ -63,7 +69,7 @@ export function describeDirectFailure(
 /** The unknown-outcome notice: a request may have taken effect and was not repeated. */
 export function describeUnknownOutcome(
   outcome: { readonly method: string },
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   return resolve(
     msg`A ${{ method: outcome.method }} request failed on the direct connection after it was sent. It may have taken effect and was not repeated through the viewer host.`,

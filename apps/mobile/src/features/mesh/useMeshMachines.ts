@@ -1,7 +1,6 @@
-import { msg } from "gt-react-native";
+import { msg, useMessages } from "gt-react-native";
 import { useEffect, useRef, useState } from "react";
 
-import { m } from "../../i18n/messages";
 import {
   chooseClientCertificate,
   clientCertificatesAvailable,
@@ -52,6 +51,7 @@ const initialState = (): MeshState => ({
  * the hub's identity to those machines' viewer hosts (see `syncMeshAliases`).
  */
 export function useMeshMachines() {
+  const m = useMessages();
   const { alias, status } = useClientCertificateStatus(MESH_HUB_URL);
   const [state, setState] = useState<MeshState>(initialState);
   const request = useRef(0);

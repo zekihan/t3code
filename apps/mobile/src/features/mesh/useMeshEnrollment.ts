@@ -1,7 +1,6 @@
-import { msg } from "gt-react-native";
+import { msg, useMessages } from "gt-react-native";
 import { useEffect, useState } from "react";
 
-import { m } from "../../i18n/messages";
 import * as enrollmentApi from "./meshEnrollment";
 import type { EnrollmentFailure, EnrollmentStatus, RenewResult } from "./meshEnrollment.types";
 import { describeEnrollmentFailure, renewNotice } from "./meshEnrollmentLogic";
@@ -54,6 +53,7 @@ const initialState = (api: MeshEnrollmentApi): MeshEnrollmentState => ({
  * changed (renewals also run at app start and in the foreground, without the screen open).
  */
 export function useMeshEnrollment(api: MeshEnrollmentApi = nativeEnrollmentApi) {
+  const m = useMessages();
   const [state, setState] = useState<MeshEnrollmentState>(() => initialState(api));
 
   const read = () =>
@@ -63,7 +63,7 @@ export function useMeshEnrollment(api: MeshEnrollmentApi = nativeEnrollmentApi) 
         setState((previous) => ({
           ...previous,
           loaded: true,
-          failure: describeEnrollmentFailure(error),
+          failure: describeEnrollmentFailure(error, m),
         })),
     );
 
@@ -87,7 +87,7 @@ export function useMeshEnrollment(api: MeshEnrollmentApi = nativeEnrollmentApi) 
         setState((previous) => ({
           ...previous,
           busy: null,
-          failure: describeEnrollmentFailure(error),
+          failure: describeEnrollmentFailure(error, m),
         }));
         return { ok: false as const };
       },
@@ -114,9 +114,10 @@ export function useMeshEnrollment(api: MeshEnrollmentApi = nativeEnrollmentApi) 
               ...previous,
               failure: describeEnrollmentFailure(
                 Object.assign(new Error(outcome.message), { code: outcome.code }),
+                m,
               ),
             }
-          : { ...previous, notice: renewNotice(outcome) },
+          : { ...previous, notice: renewNotice(outcome, m) },
       );
       await read();
     },
