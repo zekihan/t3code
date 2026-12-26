@@ -96,33 +96,7 @@ const babel: {
 const babelConfig = require("./babel.config.js")({ cache: () => {} });
 const testPlatform = process.env.T3_MOBILE_TEST_PLATFORM === "android" ? "android" : "ios";
 
-// The CI package step always sets TEST_PACKAGES, including for a full run.
-// Keep local file filters on the single Vitest command.
-const splitCompiler = process.env.TEST_PACKAGES !== undefined;
-const testCache = {
-  // Vitest reads and rewrites these caches while running otherwise unchanged tests.
-  input: [{ auto: true }, "!**/node_modules/.vite/**", "!**/node_modules/.vitest-cache/**"],
-  output: [],
-  env: ["T3_MOBILE_TEST_PLATFORM"],
-  untrackedEnv: ["GITHUB_ACTIONS", "GITHUB_STEP_SUMMARY"],
-};
-
 export default defineConfig({
-  run: {
-    tasks: {
-      test: splitCompiler
-        ? { command: [], dependsOn: ["test:compiler", "test:runtime"] }
-        : { command: "vp test run", cache: testCache },
-      "test:runtime": {
-        command: "vp test run --project unit --project react",
-        cache: testCache,
-      },
-      "test:compiler": {
-        command: "vp test run --project compiler",
-        cache: testCache,
-      },
-    },
-  },
   resolve: {
     // gt-react-native loads react-native; its testing entry does not, and renders English with no provider.
     alias: [{ find: /^gt-react-native$/, replacement: "gt-react-native/testing" }],
