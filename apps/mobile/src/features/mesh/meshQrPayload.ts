@@ -1,4 +1,4 @@
-import { PAIRING_CODE_ALPHABET, PAIRING_CODE_LENGTH } from "@t3tools/contracts";
+import { PAIRING_CODE_ALPHABET, PAIRING_CODE_LENGTH } from "@t3tools/contracts/auth";
 import {
   getPairingTokenFromUrl,
   readHostedPairingRequest,
