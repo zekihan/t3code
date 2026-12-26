@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 
 import type { DirectDecisionEntry, DirectDiagnostics } from "./meshDirect.types";
 import type { MeshFetchResult, MeshFleetFetchResult } from "./meshHub";
