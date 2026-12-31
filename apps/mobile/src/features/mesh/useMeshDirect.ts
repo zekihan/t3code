@@ -22,27 +22,33 @@ export function useMeshDirect(
   origin: string,
   api: MeshDirectApi = nativeDirectApi,
 ): DirectStatus | null {
-  const [status, setStatus] = useState<DirectStatus | null>(null);
+  const [snapshot, setSnapshot] = useState<{
+    readonly origin: string;
+    readonly status: DirectStatus;
+  } | null>(null);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the path is decided natively; the effect mirrors it and listens for changes
   useEffect(() => {
-    let live = true;
-    const read = () =>
-      api.getStatus(origin).then(
-        (next) => {
-          if (live) setStatus(next);
+    let latest: Promise<DirectStatus | null> | undefined;
+    const read = () => {
+      const pending = api.getStatus(origin);
+      latest = pending;
+      void pending.then(
+        (status) => {
+          if (latest === pending) setSnapshot(status === null ? null : { origin, status });
         },
         () => undefined,
       );
-    void read();
+    };
     const subscription = api.onChanged((event) => {
-      if (event.origin === origin) void read();
+      if (event.origin === origin) read();
     });
+    read();
     return () => {
-      live = false;
+      latest = undefined;
       subscription.remove();
     };
   }, [api, origin]);
 
-  return status;
+  return snapshot?.origin === origin ? snapshot.status : null;
 }
