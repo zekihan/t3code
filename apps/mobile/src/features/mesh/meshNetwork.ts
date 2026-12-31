@@ -37,8 +37,12 @@ export function watchFleetRefreshTriggers(
   debounceMs: number = FLEET_REFRESH_DEBOUNCE_MS,
 ): () => void {
   let timer: ReturnType<typeof setTimeout> | null = null;
-  const schedule = () => {
+  const cancel = () => {
     if (timer !== null) clearTimeout(timer);
+    timer = null;
+  };
+  const schedule = () => {
+    cancel();
     timer = setTimeout(() => {
       timer = null;
       onTrigger();
@@ -46,11 +50,12 @@ export function watchFleetRefreshTriggers(
   };
   const stopNetwork = sources.onNetworkChange((connected) => {
     if (connected) schedule();
+    else cancel();
   });
   const stopApp = sources.onAppActive(schedule);
   return () => {
     stopNetwork();
     stopApp();
-    if (timer !== null) clearTimeout(timer);
+    cancel();
   };
 }
