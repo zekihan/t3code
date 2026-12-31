@@ -250,11 +250,14 @@ wt() { git -C "$WORK/wt" "$@"; }
 applied='[]'
 conflict='null'
 remaining='[]'
-first=true
+new_tip=$newest_sha
+# The workflow-removal commit must exist even when its original files are gone:
+# the cleanup below must never amend the upstream nightly.
+empty=keep
 for i in "${!stack[@]}"; do
 	c=${stack[$i]}
 	subject=$(git log -1 --format=%s "$c")
-	if ! wt cherry-pick --empty=drop "$c" >"$WORK/cherry-pick.log" 2>&1; then
+	if ! wt cherry-pick --empty="$empty" "$c" >"$WORK/cherry-pick.log" 2>&1; then
 		mapfile -t unmerged < <(wt diff --name-only --diff-filter=U)
 		if [ "${#unmerged[@]}" -eq 0 ]; then
 			cat "$WORK/cherry-pick.log" >&2
@@ -280,19 +283,24 @@ for i in "${!stack[@]}"; do
 			break
 		fi
 	fi
-	if $first; then
+	if [ "$i" -eq 0 ]; then
 		# The first commit removes upstream's workflows; also drop any added upstream
 		# since the old base so that nothing of upstream's stays in the tree.
 		if [ -n "$(wt ls-files -- "$WORKFLOWS_DIR")" ]; then
 			wt rm -r -q -f -- "$WORKFLOWS_DIR"
 			wt commit --amend --no-edit --no-verify --allow-empty -q
 		fi
-		first=false
+		empty=drop
 	fi
-	applied=$(jq -c --arg sha "$(wt rev-parse HEAD)" --arg orig "$c" --arg subject "$subject" \
+	replayed=$(wt rev-parse HEAD)
+	if [ "$replayed" = "$new_tip" ]; then
+		log "dropped redundant patch $c"
+		continue
+	fi
+	new_tip=$replayed
+	applied=$(jq -c --arg sha "$new_tip" --arg orig "$c" --arg subject "$subject" \
 		'. + [{sha: $sha, original: $orig, subject: $subject}]' <<<"$applied")
 done
-new_tip=$(wt rev-parse HEAD)
 
 extra=$(jq -n -c --argjson applied "$applied" --argjson conflict "$conflict" \
 	--argjson remaining "$remaining" --arg tip "$new_tip" --arg before "$origin_cand" \
