@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { msg, getMessages } from "gt-react-native";
 
 import * as Dialog from "../../components/ui/Dialog";
+import { subscribeAppActive } from "../../lib/appState";
 import * as nativeApi from "./localNetwork";
 import type { LocalNetworkState } from "./localNetwork.types";
 import {
@@ -49,13 +50,22 @@ export function useLocalNetworkAccess(): LocalNetworkAccess {
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the permission is held natively; the effect mirrors it
   useEffect(() => {
     live.current = true;
-    void defaultApi.getState().then(
-      (next) => {
-        if (live.current) setState(next);
-      },
-      () => undefined,
-    );
+    let latest: Promise<LocalNetworkState> | undefined;
+    const read = () => {
+      const pending = defaultApi.getState();
+      latest = pending;
+      void pending.then(
+        (next) => {
+          if (latest === pending) setState(next);
+        },
+        () => undefined,
+      );
+    };
+    read();
+    const unsubscribe = nativeApi.localNetworkAvailable ? subscribeAppActive(read) : undefined;
     return () => {
+      unsubscribe?.();
+      latest = undefined;
       live.current = false;
     };
   }, []);
