@@ -43,11 +43,16 @@ it("does not hand out the environment URL when the download fails, and retries l
   );
 });
 
-it("deletes the oldest files beyond the cap", async () => {
+it("evicts the oldest files beyond the cap even if deleting one fails", async () => {
   mocks.selected.mockReturnValue("phone");
   const disposers: Array<ReturnType<typeof vi.fn>> = [];
   mocks.load.mockImplementation(async () => {
     const dispose = vi.fn();
+    if (disposers.length === 0) {
+      dispose.mockImplementation(() => {
+        throw new Error("Could not delete the old file");
+      });
+    }
     disposers.push(dispose);
     return { uri: `file:///cache/${disposers.length}`, dispose };
   });
@@ -58,4 +63,26 @@ it("deletes the oldest files beyond the cap", async () => {
   expect(disposers[0]).toHaveBeenCalledOnce();
   expect(disposers[1]).toHaveBeenCalledOnce();
   expect(disposers[2]).not.toHaveBeenCalled();
+});
+
+it("does not dispose an in-flight image before handing it to the native view", async () => {
+  mocks.selected.mockReturnValue("phone");
+  const slow = { uri: "file:///cache/slow", dispose: vi.fn() };
+  const pending = Promise.withResolvers<typeof slow>();
+  const oldest = vi.fn();
+  mocks.load
+    .mockReturnValueOnce(pending.promise)
+    .mockResolvedValueOnce({ uri: "file:///cache/first", dispose: oldest })
+    .mockImplementation(async (uri: string) => ({ uri, dispose: vi.fn() }));
+  const { nativeMarkdownImageUri } = await import("./nativeMarkdownImageUri");
+  const image = nativeMarkdownImageUri("https://env.example/slow.png");
+  for (let index = 0; index < 32; index++)
+    await nativeMarkdownImageUri(`https://env.example/${index}.png`);
+  const duplicate = nativeMarkdownImageUri("https://env.example/slow.png");
+  pending.resolve(slow);
+  await expect(image).resolves.toBe(slow.uri);
+  expect(slow.dispose).not.toHaveBeenCalled();
+  await expect(duplicate).resolves.toBe(slow.uri);
+  expect(mocks.load).toHaveBeenCalledTimes(33);
+  expect(oldest).toHaveBeenCalledOnce();
 });

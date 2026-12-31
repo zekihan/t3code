@@ -166,25 +166,29 @@ internal class DirectPathModel(private val clock: () -> Long = System::currentTi
   /** The last failure worth showing for [machine], until the next success. */
   fun shownFailure(machine: String): DirectFailure? = shownFailures[machine]
 
-  /** A probe that started on network [epoch] passed; one from an older network is dropped. */
+  // A hub refresh can move the machine while the worker is still checking its old address.
+  private fun isCurrent(route: DirectRoute, epoch: Long) =
+    epoch == this.epoch && routes[route.machine]?.place == route.place
+
   fun probeSucceeded(
-    machine: String,
+    route: DirectRoute?,
     epoch: Long,
     identity: IdentityKind,
     leafFingerprint: String?
-  ) {
-    val route = routes[machine] ?: return
-    if (epoch != this.epoch) return
-    probes[machine] = ProbeRecord.Succeeded(epoch, route.place, clock(), identity, leafFingerprint)
-    shownFailures.remove(machine)
+  ): Boolean {
+    if (route == null || !isCurrent(route, epoch)) return false
+    probes[route.machine] =
+      ProbeRecord.Succeeded(epoch, route.place, clock(), identity, leafFingerprint)
+    shownFailures.remove(route.machine)
+    return true
   }
 
-  fun probeFailed(machine: String, epoch: Long, kind: FailureKind, detail: String) {
-    val route = routes[machine] ?: return
-    if (epoch != this.epoch) return
+  fun probeFailed(route: DirectRoute?, epoch: Long, kind: FailureKind, detail: String): Boolean {
+    if (route == null || !isCurrent(route, epoch)) return false
     val failure = DirectFailure(kind, detail, clock())
-    probes[machine] = ProbeRecord.Failed(epoch, route.place, failure.at, failure)
-    if (kind.shown) shownFailures[machine] = failure else shownFailures.remove(machine)
+    probes[route.machine] = ProbeRecord.Failed(epoch, route.place, failure.at, failure)
+    if (kind.shown) shownFailures[route.machine] = failure else shownFailures.remove(route.machine)
+    return true
   }
 
   /**
@@ -250,7 +254,7 @@ internal class DirectPathModel(private val clock: () -> Long = System::currentTi
     val last = probe(machine)
     val recheck =
       !kind.shown && last is ProbeRecord.Succeeded && clock() - last.at >= REPROBE_GAP_MS
-    if (!recheck) probeFailed(machine, epoch, kind, detail)
+    if (!recheck) probeFailed(routes[machine], epoch, kind, detail)
     return recheck
   }
 

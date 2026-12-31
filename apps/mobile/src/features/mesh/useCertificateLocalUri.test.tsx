@@ -88,6 +88,26 @@ it("waits with no URL for the WebView while the download runs", async () => {
   act(() => root.unmount());
 });
 
+it("waits for a new file when returning to a page whose lease was released", async () => {
+  const first = { uri: "file:///cache/first.html", dispose: vi.fn() };
+  const next = Promise.withResolvers<typeof first>();
+  mocks.load.mockResolvedValueOnce(first).mockReturnValueOnce(next.promise);
+  const root = createRoot(document.createElement("div"));
+  const uri = "https://env.example/page.html";
+  try {
+    await act(async () => root.render(<Probe uri={uri} />));
+    expect(latest.uri).toBe(first.uri);
+    await act(async () => root.render(<Probe uri={null} />));
+    expect(first.dispose).toHaveBeenCalledOnce();
+    await act(async () => root.render(<Probe uri={uri} />));
+    expect(latest).toEqual({ state: "loading", uri: null, local: true });
+    await act(async () => next.resolve({ uri: "file:///cache/next.html", dispose: vi.fn() }));
+    expect(latest.uri).toBe("file:///cache/next.html");
+  } finally {
+    act(() => root.unmount());
+  }
+});
+
 it("deletes a file that finished after the view went away", async () => {
   const dispose = vi.fn();
   let finish: (media: { uri: string; dispose(): void }) => void = () => {};

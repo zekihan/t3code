@@ -47,7 +47,10 @@ function Probe(props: { readonly origin: string }) {
 async function open(origin = ORIGIN) {
   const root = createRoot(document.createElement("div"));
   await act(async () => root.render(<Probe origin={origin} />));
-  return { unmount: () => act(() => root.unmount()) };
+  return {
+    changeOrigin: (next: string) => act(async () => root.render(<Probe origin={next} />)),
+    unmount: () => act(() => root.unmount()),
+  };
 }
 
 beforeEach(() => {
@@ -91,6 +94,37 @@ it("stays null where there is no native module, and for a failed read", async ()
   const broken = await open();
   expect(latest).toBeNull();
   await broken.unmount();
+});
+
+it("never shows another machine's status while switching origins", async () => {
+  mocks.get.mockResolvedValueOnce(status({ unknownOutcome: { at: 123, method: "POST" } }));
+  const view = await open();
+  try {
+    const next = Promise.withResolvers<DirectStatus | null>();
+    mocks.get.mockReturnValueOnce(next.promise);
+    await view.changeOrigin("https://t3.other.mesh.noqer.com");
+    expect(latest).toBeNull();
+    await act(async () => next.resolve(status()));
+    expect(latest).toEqual(status());
+  } finally {
+    await view.unmount();
+  }
+});
+
+it("keeps the newer status when the initial read finishes after a change", async () => {
+  const first = Promise.withResolvers<DirectStatus | null>();
+  mocks.get.mockReturnValueOnce(first.promise);
+  const view = await open();
+  try {
+    const updated = status({ unknownOutcome: { at: 123, method: "POST" } });
+    mocks.get.mockResolvedValueOnce(updated);
+    await act(async () => mocks.listeners[0]?.({ machine: "z-arch", origin: ORIGIN }));
+    expect(latest).toEqual(updated);
+    await act(async () => first.resolve(status()));
+    expect(latest).toEqual(updated);
+  } finally {
+    await view.unmount();
+  }
 });
 
 it("stops listening when it unmounts and ignores a late answer", async () => {

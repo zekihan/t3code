@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { certificateMediaExtension, loadCertificateMedia } from "../../lib/certificateMedia";
 import { onClientCertificateChange, selectedClientCertificate } from "../../lib/clientCertificates";
@@ -22,7 +22,8 @@ export type CertificateLocalUri =
   | { readonly state: "failed"; readonly uri: null; readonly local: boolean }
   | { readonly state: "ready"; readonly uri: string | null; readonly local: boolean };
 
-type Settled = { readonly source: string; readonly uri: string | null };
+type PageSource = { readonly uri: string; readonly fallbackExtension: string };
+type Settled = { readonly source: PageSource; readonly uri: string | null };
 
 /**
  * WebViews cannot present the client certificate. A URL whose origin has one is downloaded through
@@ -34,33 +35,38 @@ export function useCertificateLocalUri(
   fallbackExtension = ".html",
 ): CertificateLocalUri {
   const protectedUri = useHasClientCertificate(uri);
+  // Returning to the same URL needs a fresh lease because leaving the page deletes its file.
+  const source = useMemo(
+    () => (uri !== null && protectedUri ? { uri, fallbackExtension } : null),
+    [uri, protectedUri, fallbackExtension],
+  );
   const [settled, setSettled] = useState<Settled | null>(null);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the certificate transport is native; the lease it returns must be released when the URL changes or the view unmounts
   useEffect(() => {
-    if (uri === null || !protectedUri) return;
+    if (source === null) return;
     const controller = new AbortController();
     let lease: { dispose(): void } | null = null;
-    loadCertificateMedia(uri, controller.signal, {
-      extension: certificateMediaExtension(uri, fallbackExtension),
+    loadCertificateMedia(source.uri, controller.signal, {
+      extension: certificateMediaExtension(source.uri, source.fallbackExtension),
     }).then(
       (media) => {
         if (controller.signal.aborted) media.dispose();
         else {
           lease = media;
-          setSettled({ source: uri, uri: media.uri });
+          setSettled({ source, uri: media.uri });
         }
       },
       () => {
-        if (!controller.signal.aborted) setSettled({ source: uri, uri: null });
+        if (!controller.signal.aborted) setSettled({ source, uri: null });
       },
     );
     return () => {
       controller.abort();
       lease?.dispose();
     };
-  }, [uri, protectedUri, fallbackExtension]);
-  if (uri === null || !protectedUri) return { state: "ready", uri, local: false };
-  if (settled?.source !== uri) return { state: "loading", uri: null, local: true };
+  }, [source]);
+  if (source === null) return { state: "ready", uri, local: false };
+  if (settled?.source !== source) return { state: "loading", uri: null, local: true };
   return settled.uri === null
     ? { state: "failed", uri: null, local: true }
     : { state: "ready", uri: settled.uri, local: true };

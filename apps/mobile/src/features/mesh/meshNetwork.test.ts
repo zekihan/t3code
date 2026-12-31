@@ -62,9 +62,14 @@ it("does not refresh when the network is lost", () => {
   const fake = sources();
   const trigger = vi.fn();
   watchFleetRefreshTriggers(trigger, fake.value);
+  fake.network(true);
+  vi.advanceTimersByTime(FLEET_REFRESH_DEBOUNCE_MS - 1);
   fake.network(false);
   vi.advanceTimersByTime(FLEET_REFRESH_DEBOUNCE_MS * 2);
   expect(trigger).not.toHaveBeenCalled();
+  fake.network(true);
+  vi.advanceTimersByTime(FLEET_REFRESH_DEBOUNCE_MS);
+  expect(trigger).toHaveBeenCalledOnce();
 });
 
 it("stops listening and cancels a pending refresh when unsubscribed", () => {
