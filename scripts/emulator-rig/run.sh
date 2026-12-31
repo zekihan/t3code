@@ -28,32 +28,34 @@ touch "$dir/.emulator-rig-scratch"
 exec 9>"$dir/run.lock"
 flock -n 9 || { echo "Rig already running in $dir" >&2; exit 1; }
 
+sources=$(mktemp -d "$dir/sources.XXXXXXXX")
 pids=()
 cleanup() {
   rm -f -- "$dir/ready"
   local pid
   for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || true; done
   wait
+  rm -rf -- "$sources"
 }
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 rm -f -- "$dir/ready" "$dir/addresses"
 
-mkdir -p "$dir/mesh/cmd/emulator-rig" "$dir/candidate" "$dir/t3/userdata" "$dir/workspace" "$dir/logs"
-git -C "$mesh_repo" archive "$mesh_ref" | tar -x -C "$dir/mesh"
-version=v$(<"$dir/mesh/VERSION")
+mkdir -p "$sources/mesh/cmd/emulator-rig" "$sources/candidate" "$dir/t3/userdata" "$dir/workspace" "$dir/logs"
+git -C "$mesh_repo" archive "$mesh_ref" | tar -x -C "$sources/mesh"
+version=v$(<"$sources/mesh/VERSION")
 [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Invalid mesh version: $version" >&2; exit 1; }
-cp -- "$script_dir"/*.go "$dir/mesh/cmd/emulator-rig/"
+cp -- "$script_dir"/*.go "$sources/mesh/cmd/emulator-rig/"
 (
-  cd "$dir/mesh"
+  cd "$sources/mesh"
   go vet ./cmd/emulator-rig
   go build -o "$dir/emulator-rig" ./cmd/emulator-rig
 )
 
 git -C "$repo" archive "$candidate_ref" apps/server/scripts apps/server/src/orchestration-v2/testkit/fixtures |
-  tar -x -C "$dir/candidate"
-replay="$dir/candidate/apps/server/scripts/dev-replay-agent.ts"
+  tar -x -C "$sources/candidate"
+replay="$sources/candidate/apps/server/scripts/dev-replay-agent.ts"
 node - "$(command -v node)" "$replay" "$dir/t3/userdata/settings.json" <<'JS'
 const fs = require("node:fs");
 const [commandPath, script, output] = process.argv.slice(2);
