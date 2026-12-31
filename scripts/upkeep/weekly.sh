@@ -254,15 +254,16 @@ first=true
 for i in "${!stack[@]}"; do
 	c=${stack[$i]}
 	subject=$(git log -1 --format=%s "$c")
-	if ! wt cherry-pick --empty=drop "$c" >/dev/null 2>&1; then
+	if ! wt cherry-pick --empty=drop "$c" >"$WORK/cherry-pick.log" 2>&1; then
 		mapfile -t unmerged < <(wt diff --name-only --diff-filter=U)
-		only_workflows=false
-		if [ "${#unmerged[@]}" -gt 0 ]; then
-			only_workflows=true
-			for f in "${unmerged[@]}"; do
-				[[ $f == "$WORKFLOWS_DIR/"* ]] || only_workflows=false
-			done
+		if [ "${#unmerged[@]}" -eq 0 ]; then
+			cat "$WORK/cherry-pick.log" >&2
+			die "cherry-pick of $c failed without conflicts"
 		fi
+		only_workflows=true
+		for f in "${unmerged[@]}"; do
+			[[ $f == "$WORKFLOWS_DIR/"* ]] || only_workflows=false
+		done
 		if $only_workflows; then
 			log "resolving upstream workflow conflicts by deleting: ${unmerged[*]}"
 			wt rm -q -f -- "${unmerged[@]}"

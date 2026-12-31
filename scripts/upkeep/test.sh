@@ -189,6 +189,23 @@ check 'no upstream workflows (edited or new)' '' "$(git -C "$W/origin.git" ls-tr
 check 'three commits replayed' 3 "$(field '.applied | length')"
 check 'dispatched' 1 "$(dispatches)"
 
+echo "== a local cherry-pick error leaves candidate alone"
+world
+up_commit 'Nightly 4838' x src/n.txt "$NEW"
+before=$(oref candidate)
+cat >"$W/clone/.git/hooks/prepare-commit-msg" <<'EOF'
+#!/usr/bin/env bash
+echo 'Cannot prepare commit message' >&2
+exit 1
+EOF
+chmod +x "$W/clone/.git/hooks/prepare-commit-msg"
+run
+check 'ordinary error exit' 1 "$code"
+check_true 'reports the cherry-pick error' grep -q 'Cannot prepare commit message' "$W/stderr"
+check 'candidate untouched after local error' "$before" "$(oref candidate)"
+check 'no dispatch after local error' 0 "$(dispatches)"
+check 'failed worktree removed' 1 "$(git -C "$W/clone" worktree list | wc -l)"
+
 echo "== real conflict: partial push, exit 3, report"
 world
 (
