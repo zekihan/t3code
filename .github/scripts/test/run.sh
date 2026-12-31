@@ -279,8 +279,14 @@ expect_fail "release-info: rollback tag refused" "unexpected format" "$S/release
 expect_fail "release-info: injection in tag" "unexpected format" "$S/release-info.sh" show "$rel" 'v1";rm -rf'
 expect_out "release-info: target sdk skips pre-releases" "36" "$S/release-info.sh" target-sdk "$tmp/info2.ndjson"
 expect_out "release-info: no stable release" "" "$S/release-info.sh" target-sdk /dev/null
+cat >"$tmp/published.ndjson" <<'J'
+{"tag_name":"v0.1.11-nightly.20261117.4838+mesh.1","prerelease":false,"published_at":"2026-11-17T01:00:00Z","body":"t3mesh-version-code: 483801\nt3mesh-target-sdk: 36"}
+{"tag_name":"v0.1.11-nightly.20261117.4838+mesh.2","prerelease":false,"published_at":"2026-11-18T01:00:00Z","body":"t3mesh-version-code: 483802\nt3mesh-target-sdk: 37"}
+{"tag_name":"v0.1.11-nightly.20261117.4838+mesh.3","prerelease":true,"published_at":"2026-11-19T01:00:00Z","body":"t3mesh-version-code: 483803\nt3mesh-target-sdk: 38"}
+J
+expect_out "release-info: newest stable SDK by publication time" "37" "$S/release-info.sh" target-sdk "$tmp/published.ndjson"
 
-# ---- gh stubs: daily-check and check-ref -----------------------------------
+# ---- gh stubs: release-info, daily-check, verify-base and check-ref ----------
 stub="$tmp/stub"
 mkdir -p "$stub"
 # Fixture fork: upstream tags .10 and .11; mesh = 2 commits on .10, candidate = 3 commits on .10.
@@ -326,7 +332,7 @@ case "$*" in
     if [[ $sha == "${STUB_ANCESTOR:-none}" ]]; then printf 'ahead\t1\t0\n';
     elif [[ $sha == "${STUB_DIVERGED:-none}" ]]; then printf 'diverged\t5\t5\n'; else printf '%b\n' "${STUB_COMPARE:-ahead\\t2\\t0}"; fi ;;
   pr\ list*) echo "${STUB_PRS:-0}" ;;
-  "api --paginate repos/r/releases?per_page=100"*) printf '%s\n' "${STUB_RELEASES:-}" ;;
+  "api --paginate repos/r/releases?per_page=100"*) jq -cs "$5" <<<"${STUB_RELEASES:-}" ;;
   run\ list*) echo "${STUB_RUNS:-[]}" ;;
   workflow\ run*) ;;
   "api repos/r/git/ref/"*) printf '%s\t%s\n' "${STUB_REF_TYPE:-commit}" "${STUB_REF_SHA:-$STUB_TIP}" ;;
@@ -335,6 +341,15 @@ esac
 STUB
 chmod +x "$stub/gh"
 export STUB_LOG="$tmp/gh.log" STUB_TIP="$tip" GH_REPO=r
+draft='{"tag_name":"v0.1.11-nightly.20261117.4838+mesh.4","draft":true,"prerelease":false,"body":"t3mesh-version-code: 483804\nt3mesh-target-sdk: 39"}'
+STUB_RELEASES="$draft"$'\n'"$(<"$tmp/published.ndjson")" PATH="$stub:$PATH" "$S/release-info.sh" list r >"$tmp/list.ndjson"
+expect_out "release-info: keep published pre-releases but skip drafts for versioning" \
+  $'version_name=0.1.11-nightly.20261117.4838+mesh.4\nversion_code=483804\nhighest_code=483803' \
+  "$S/compute-version.sh" release v0.1.11-nightly.20261117.4838 "$tmp/list.ndjson"
+expect_out "release-info: preserve publication time for the SDK hold" "37" "$S/release-info.sh" target-sdk "$tmp/list.ndjson"
+expect_fail "release-info: draft unavailable for rollback" "no release" \
+  "$S/release-info.sh" show "$tmp/list.ndjson" "v0.1.11-nightly.20261117.4838+mesh.4"
+
 run_daily_at() { git -C "$fk" update-ref refs/heads/candidate "$(git -C "$fk" rev-parse "$1")"; run_daily; }
 run_daily() { : >"$STUB_LOG"; PATH="$stub:$PATH" "$S/daily-check.sh" 2>&1; }
 out="$(cd "$T/../../.." && DRY_RUN=1 PATH="$stub:$PATH" .github/scripts/daily-check.sh 2>&1)"
@@ -345,6 +360,7 @@ out="$(STUB_STATUS=behind run_daily)"; grep -q 'nothing to build' <<<"$out" && !
 out="$(STUB_STATUS=diverged run_daily)"; grep -q 'dispatching' <<<"$out" && ok || bad "daily: diverged (rebased stack)" "$out"
 out="$(STUB_PRS=1 run_daily)"; grep -q 'open PR' <<<"$out" && ! grep -q 'workflow run' "$STUB_LOG" && ok || bad "daily: open PR" "$out"
 out="$(STUB_RELEASES="{\"tag_name\":\"v1\",\"target_commitish\":\"$tip\",\"body\":\"\"}" run_daily)"; grep -q 'release already exists' <<<"$out" && ! grep -q 'workflow run' "$STUB_LOG" && ok || bad "daily: release by target" "$out"
+out="$(STUB_RELEASES="{\"tag_name\":\"v1\",\"target_commitish\":\"$tip\",\"draft\":true}" run_daily)"; grep -q 'dispatching' <<<"$out" && ok || bad "daily: draft does not count as a published build" "$out"
 out="$(STUB_RELEASES="{\"tag_name\":\"v1\",\"target_commitish\":\"main\",\"body\":\"t3mesh-commit: $tip\"}" run_daily)"; grep -q 'release already exists' <<<"$out" && ok || bad "daily: release by body" "$out"
 out="$(STUB_RELEASES='{"tag_name":"v1","target_commitish":"main","body":"t3mesh-commit: other"}' run_daily)"; grep -q 'dispatching' <<<"$out" && ok || bad "daily: other release does not block" "$out"
 out="$(STUB_RUNS="[{\"status\":\"in_progress\",\"displayTitle\":\"Release $tip\"}]" run_daily)"; grep -q 'queued or running' <<<"$out" && ! grep -q 'workflow run' "$STUB_LOG" && ok || bad "daily: run in progress" "$out"

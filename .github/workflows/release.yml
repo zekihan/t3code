@@ -81,9 +81,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
-            --jq '.[] | {tag_name, prerelease, target_commitish, body: (.body // "")}' \
-            > "$RUNNER_TEMP/releases.ndjson"
+          "$SCRIPTS/release-info.sh" list "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/releases.ndjson"
 
       - id: version
         name: Compute versionName and versionCode
@@ -249,9 +247,7 @@ jobs:
           META_VERSION_NAME: ${{ steps.meta.outputs.version_name }}
           META_VERSION_CODE: ${{ steps.meta.outputs.version_code }}
         run: |
-          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
-            --jq '.[] | {tag_name, prerelease, target_commitish, body: (.body // "")}' \
-            > "$RUNNER_TEMP/releases.ndjson"
+          "$SCRIPTS/release-info.sh" list "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/releases.ndjson"
           "$SCRIPTS/compute-version.sh" release "$BASE_TAG" "$RUNNER_TEMP/releases.ndjson" > "$RUNNER_TEMP/version.env"
           if ! grep -qx "version_name=$META_VERSION_NAME" "$RUNNER_TEMP/version.env" ||
             ! grep -qx "version_code=$META_VERSION_CODE" "$RUNNER_TEMP/version.env"; then

@@ -60,9 +60,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
-            --jq '.[] | {tag_name, prerelease, target_commitish, body: (.body // "")}' \
-            > "$RUNNER_TEMP/releases.ndjson"
+          "$SCRIPTS/release-info.sh" list "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/releases.ndjson"
           "$SCRIPTS/release-info.sh" show "$RUNNER_TEMP/releases.ndjson" "$TAG" | tee "$RUNNER_TEMP/info.env" >> "$GITHUB_OUTPUT"
           commit="$(sed -n 's/^commit=//p' "$RUNNER_TEMP/info.env")"
           "$SCRIPTS/check-ref.sh" "tags/$TAG" "$commit"
@@ -246,9 +244,7 @@ jobs:
           META_VERSION_NAME: ${{ steps.meta.outputs.version_name }}
           META_VERSION_CODE: ${{ steps.meta.outputs.version_code }}
         run: |
-          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
-            --jq '.[] | {tag_name, prerelease, target_commitish, body: (.body // "")}' \
-            > "$RUNNER_TEMP/releases.ndjson"
+          "$SCRIPTS/release-info.sh" list "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/releases.ndjson"
           "$SCRIPTS/release-info.sh" show "$RUNNER_TEMP/releases.ndjson" "$TAG" | tee "$RUNNER_TEMP/info.env" >> "$GITHUB_OUTPUT"
           for key in commit base_tag toolchain; do
             [ "$(sed -n "s/^$key=//p" "$RUNNER_TEMP/meta.env")" = "$(sed -n "s/^$key=//p" "$RUNNER_TEMP/info.env")" ] ||

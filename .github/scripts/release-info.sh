@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Helpers over the published releases (NDJSON from `gh api --paginate --jq '.[] | {...}'`).
 #
-# usage: release-info.sh target-sdk <releases.ndjson>
+# usage: release-info.sh list <repository>
+#          published releases (including pre-releases), one JSON object per line.
+#        release-info.sh target-sdk <releases.ndjson>
 #          targetSdkVersion recorded by the newest published release that is not
 #          a pre-release; empty when there is none.
 #        release-info.sh show <releases.ndjson> <tag>
@@ -12,15 +14,21 @@ here="$(dirname "${BASH_SOURCE[0]}")"
 source "$here/lib.sh"
 
 cmd="${1:?command}"
-file="${2:?releases file}"
 
 case "$cmd" in
+list)
+  gh api --paginate "repos/${2:?repository}/releases?per_page=100" \
+    --jq '.[] | select(.draft != true) | {tag_name, prerelease, published_at, target_commitish, body: (.body // "")}'
+  ;;
 target-sdk)
   jq -sr '
-    [ .[] | select(.prerelease == false) | (.body // "")
-      | capture("(?m)^t3mesh-target-sdk: (?<n>[0-9]{1,3})\\s*$") | .n ][0] // ""' "$file"
+    [ .[] | select(.prerelease == false) ]
+    | sort_by(-(.published_at | fromdateiso8601? // 0))
+    | [ .[] | (.body // "")
+        | capture("(?m)^t3mesh-target-sdk: (?<n>[0-9]{1,3})\\s*$") | .n ][0] // ""' "${2:?releases file}"
   ;;
 show)
+  file="${2:?releases file}"
   tag="${3:?tag}"
   [[ $tag == v* ]] || die "tag must start with v"
   name="${tag#v}"

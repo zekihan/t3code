@@ -4,7 +4,7 @@
 # usage: compute-version.sh <release|rollback> <base-tag> <releases.ndjson> [original-version-name]
 #
 # releases.ndjson holds one JSON object per release (drafts excluded by the
-# caller): {tag_name, prerelease, body, target_commitish}.
+# caller): {tag_name, prerelease, published_at, body, target_commitish}.
 #
 # The source of truth for published versionCodes is a body line
 # `t3mesh-version-code: <n>` that publish-release.sh writes into every release.
