@@ -48,7 +48,7 @@ act() {
 		log "dry-run: $*"
 	else
 		log "+ $*"
-		"$@"
+		"$@" >&2
 	fi
 }
 

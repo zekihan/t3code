@@ -43,7 +43,7 @@ case "$1 $2" in
 "api repos/fixture/compare/mesh...candidate") echo diverged ;;
 "api --paginate") ;;
 "run list") echo '[]' ;;
-"workflow run") ;;
+"workflow run") if [[ -n ${GH_RUN_OUTPUT:-} ]]; then echo "$GH_RUN_OUTPUT"; fi ;;
 *) echo "unexpected gh call: $*" >&2; exit 1 ;;
 esac
 EOF
@@ -397,8 +397,10 @@ world
 	git checkout -q main
 )
 before=$(oref candidate)
-run
+GH_RUN_OUTPUT='Requested workflow run' run
 check 'exit 0' 0 "$code"
+check 'stdout is the JSON report' dispatched "$(field .status)"
+check_true 'dispatch output goes to stderr' grep -q 'Requested workflow run' "$W/stderr"
 check 'candidate not rewritten' "$before" "$(oref candidate)"
 check 'dispatch for candidate tip' "workflow run release.yml --ref main -f commit=$before" "$(glog | grep '^workflow run')"
 
