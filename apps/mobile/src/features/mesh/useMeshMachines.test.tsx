@@ -165,3 +165,30 @@ it("refreshes on request without opening the picker", async () => {
   expect(mocks.choose).not.toHaveBeenCalled();
   unmount();
 });
+
+it("does not let a closed screen overwrite a newer machine list after reopening", async () => {
+  mocks.alias = "hub-id";
+  const first = Promise.withResolvers<unknown>();
+  mocks.fetch.mockReturnValueOnce(first.promise);
+  const close = await open();
+  close();
+  const closeAgain = await open();
+  try {
+    expect(mocks.save).toHaveBeenCalledWith([machine], expect.any(Number));
+    await act(async () => first.resolve({ kind: "ok", machines: [] }));
+    expect(mocks.save).toHaveBeenCalledOnce();
+    expect(mocks.setOrigins).toHaveBeenCalledExactlyOnceWith([machine.viewerOrigin]);
+    expect(mocks.sync).toHaveBeenCalledExactlyOnceWith({}, [machine]);
+  } finally {
+    closeAgain();
+  }
+});
+
+it("stops before fetching when the picker finishes after the screen closes", async () => {
+  const picker = Promise.withResolvers<string>();
+  mocks.choose.mockReturnValueOnce(picker.promise);
+  const close = await open();
+  close();
+  await act(async () => picker.resolve("hub-id"));
+  expect(mocks.fetch).not.toHaveBeenCalled();
+});

@@ -1,15 +1,16 @@
-import { useFocusEffect } from "@react-navigation/native";
+import { useIsFocused } from "@react-navigation/native";
 import { useGT } from "gt-react-native";
-import { useCallback, useState } from "react";
+import { useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { AppText as Text } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
+import { usePaneRole } from "../../components/ui/Pane";
 import { clientCertificatesAvailable } from "../../lib/clientCertificates";
 import { useRemoteConnectionStatus } from "../../state/use-remote-environment-registry";
 import { unpairedMeshMachines } from "./meshEnvironments";
 import type { MeshMachine } from "./meshMachines";
-import { loadCachedMeshMachines } from "./meshStore";
+import { watchCachedMeshMachines } from "./meshStore";
 import { useMeshPairing } from "./useMeshPairing";
 
 /** `inList` places it above the thread list instead of in the empty state. */
@@ -22,17 +23,12 @@ function CachedMeshHomeMachines(props: { readonly inList?: boolean | undefined }
   const { connectedEnvironments } = useRemoteConnectionStatus();
   const pair = useMeshPairing("home");
 
-  useFocusEffect(
-    useCallback(() => {
-      let focused = true;
-      void loadCachedMeshMachines().then((cached) => {
-        if (focused) setMachines(cached?.machines ?? null);
-      });
-      return () => {
-        focused = false;
-      };
-    }, []),
-  );
+  const focused = useIsFocused();
+  const sidebar = usePaneRole() === "sidebar";
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the sidebar never gets route focus and must follow changes to the stored machine list
+  useEffect(() => {
+    if (focused || sidebar) return watchCachedMeshMachines(setMachines);
+  }, [focused, sidebar]);
 
   return (
     <MeshHomeMachinesList

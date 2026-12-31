@@ -3,7 +3,8 @@ import { selectedClientCertificate } from "../../lib/clientCertificates";
 
 const MAX_LEASES = 32;
 type Lease = { readonly uri: string; dispose(): void };
-const leases = new Map<string, Promise<Lease>>();
+const pending = new Map<string, Promise<Lease>>();
+const leases = new Map<string, Lease>();
 
 /**
  * The enriched markdown view draws inline images with a private OkHttp client that cannot present
@@ -11,24 +12,29 @@ const leases = new Map<string, Promise<Lease>>();
  */
 export async function nativeMarkdownImageUri(uri: string): Promise<string> {
   if (selectedClientCertificate(uri) === null) return uri;
-  let lease = leases.get(uri);
-  if (!lease) {
-    const created = loadCertificateMedia(uri, new AbortController().signal, {
-      extension: certificateMediaExtension(uri),
-    });
-    lease = created;
-    leases.set(uri, created);
-    created.catch(() => {
-      if (leases.get(uri) === created) leases.delete(uri);
-    });
+  const cached = leases.get(uri);
+  if (cached) return cached.uri;
+  const download = pending.get(uri);
+  if (download) return (await download).uri;
+
+  const created = loadCertificateMedia(uri, new AbortController().signal, {
+    extension: certificateMediaExtension(uri),
+  });
+  pending.set(uri, created);
+  try {
+    const lease = await created;
+    leases.set(uri, lease);
     for (const [key, old] of leases) {
       if (leases.size <= MAX_LEASES) break;
       leases.delete(key);
-      old.then(
-        (media) => media.dispose(),
-        () => {},
-      );
+      try {
+        old.dispose();
+      } catch {
+        // A cleanup failure on an older cache file must not fail the new image.
+      }
     }
+    return lease.uri;
+  } finally {
+    pending.delete(uri);
   }
-  return (await lease).uri;
 }

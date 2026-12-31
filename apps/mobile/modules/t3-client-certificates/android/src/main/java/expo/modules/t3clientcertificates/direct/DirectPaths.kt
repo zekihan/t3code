@@ -525,18 +525,16 @@ internal class DirectPaths(
     var result = "stale"
     mutate {
       probing.remove(machine)
-      val current = epoch == model.epoch
-      when (outcome) {
-        is ProbeOutcome.Reached -> {
-          model.probeSucceeded(machine, epoch, outcome.identity, outcome.leafFingerprint)
-          if (current) result = "ok"
+      val current =
+        when (outcome) {
+          is ProbeOutcome.Reached ->
+            model.probeSucceeded(route, epoch, outcome.identity, outcome.leafFingerprint)
+          is ProbeOutcome.Failed -> model.probeFailed(route, epoch, outcome.kind, outcome.detail)
         }
-        is ProbeOutcome.Failed -> {
-          model.probeFailed(machine, epoch, outcome.kind, outcome.detail)
-          if (current) result = outcome.kind.code
-        }
+      if (current) {
+        result = if (outcome is ProbeOutcome.Failed) outcome.kind.code else "ok"
+        lastProbes[machine] = DirectCheck(clock(), result)
       }
-      if (current) lastProbes[machine] = DirectCheck(clock(), result)
       decisions.record("probe", result, machine)
     }
     return result
