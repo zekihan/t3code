@@ -7,9 +7,12 @@ const mocks = vi.hoisted(() => ({
   useMeshFleet: vi.fn(),
   useMeshDirect: vi.fn(),
   openSettings: vi.fn(),
+  getState: vi.fn(),
+  active: new Set<() => void>(),
   focused: true,
 }));
 vi.mock("react-native", () => ({
+  Linking: { openSettings: mocks.openSettings },
   View: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
 }));
 vi.mock("@react-navigation/native", () => ({ useIsFocused: () => mocks.focused }));
@@ -28,12 +31,17 @@ vi.mock("../../components/ui/Button", () => ({
     </button>
   ),
 }));
-vi.mock("./useLocalNetworkAccess", () => ({
-  useLocalNetworkAccess: () => ({
-    state: "denied",
-    ask: vi.fn(),
-    openSettings: mocks.openSettings,
-  }),
+vi.mock("../../components/ui/Dialog", () => ({ confirm: vi.fn() }));
+vi.mock("../../lib/appState", () => ({
+  subscribeAppActive: (listener: () => void) => {
+    mocks.active.add(listener);
+    return () => mocks.active.delete(listener);
+  },
+}));
+vi.mock("./localNetwork", () => ({
+  localNetworkAvailable: true,
+  getLocalNetworkState: mocks.getState,
+  requestLocalNetwork: vi.fn(),
 }));
 vi.mock("./useMeshFleet", () => ({ useMeshFleet: mocks.useMeshFleet }));
 vi.mock("./useMeshDirect", () => ({ useMeshDirect: mocks.useMeshDirect }));
@@ -46,6 +54,7 @@ import {
 import type { DirectStatus } from "./meshDirect.types";
 import type { MeshFleetMachine } from "./meshFleet";
 import type { MeshFleetState } from "./useMeshFleet";
+import { useLocalNetworkAccess } from "./useLocalNetworkAccess";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -98,8 +107,34 @@ function render(node: ReactNode) {
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.focused = true;
+  mocks.getState.mockResolvedValue("denied");
   mocks.useMeshFleet.mockReturnValue({ state: state() });
   mocks.useMeshDirect.mockReturnValue(null);
+});
+
+it("rereads local network access when returning from Android Settings", async () => {
+  function Permission() {
+    return <span>{useLocalNetworkAccess().state}</span>;
+  }
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => root.render(<Permission />));
+    expect(container.textContent).toBe("denied");
+    mocks.getState.mockResolvedValue("granted");
+    await act(async () => {
+      for (const active of mocks.active) active();
+    });
+    expect(container.textContent).toBe("granted");
+    mocks.getState.mockResolvedValue("denied");
+    await act(async () => {
+      for (const active of mocks.active) active();
+    });
+    expect(container.textContent).toBe("denied");
+  } finally {
+    act(() => root.unmount());
+  }
+  expect(mocks.active.size).toBe(0);
 });
 
 it("shows the machine's tunnel and the phone's hub request as two separate paths", () => {

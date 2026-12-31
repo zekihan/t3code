@@ -4,6 +4,7 @@ import * as NodePath from "node:path";
 import { compileModsAsync } from "expo/config-plugins";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
+import meshCatalog from "../gt.mesh.config.json";
 import withAndroidNetworkSecurityConfig from "./withAndroidNetworkSecurityConfig.cjs";
 import withMesh from "./withMesh.cjs";
 import withMeshNativeMods from "./withMeshNativeMods.cjs";
@@ -337,7 +338,8 @@ describe("withMesh network security config", () => {
     const fleetStrings = (dir: string) =>
       NodeFS.readFileSync(NodePath.join(moduleRes, dir, "t3_mesh_fleet_notifications.xml"), "utf8");
     const resourceIds = (xml: string) => xml.match(/name="t3_mesh_fleet_\w+"/g);
-    for (const locale of ["de", "es", "fr", "ja", "ko", "pt-rBR", "ru", "sv", "zh"]) {
+    for (const language of meshCatalog.locales) {
+      const locale = language.replace("-", "-r");
       expect(resourceIds(fleetStrings(`values-${locale}`))).toEqual(
         resourceIds(fleetStrings("values")),
       );

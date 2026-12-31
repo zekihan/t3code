@@ -69,6 +69,7 @@ export function useMeshMachines() {
         pickerMessage =
           error instanceof Error ? error.message : m(msg("Could not select a certificate."));
       }
+      if (!current()) return;
     }
     const requestedAlias = selectedClientCertificate(MESH_HUB_URL);
     const startedAt = Date.now();
@@ -129,6 +130,9 @@ export function useMeshMachines() {
     prompted.current = true;
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- refetch only when the hub's alias changes, not on each render's new refresh closure
     void refresh(first);
+    return () => {
+      request.current += 1;
+    };
   }, [alias]);
 
   return {

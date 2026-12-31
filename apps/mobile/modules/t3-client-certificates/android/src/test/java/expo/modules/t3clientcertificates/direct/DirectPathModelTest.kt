@@ -46,7 +46,7 @@ class DirectPathModelTest {
     ready(HubGate.AWAY)
     assertEquals(viewer(ViewerReason.AWAY), decision())
     // Even a probe result from before cannot bring the direct path back while away.
-    model.probeSucceeded("z-arch", model.epoch, IdentityKind.CURRENT, null)
+    model.probeSucceeded(route, model.epoch, IdentityKind.CURRENT, null)
     assertEquals(viewer(ViewerReason.AWAY), decision())
   }
 
@@ -82,7 +82,7 @@ class DirectPathModelTest {
 
   @Test fun takingThePermissionAwayDropsAPassedProbe() {
     ready(HubGate.HOME)
-    model.probeSucceeded("z-arch", model.epoch, IdentityKind.CURRENT, "fp")
+    model.probeSucceeded(route, model.epoch, IdentityKind.CURRENT, "fp")
     assertEquals(PathDecision.Direct(IdentityKind.CURRENT), decision())
     model.localNetworkChanged(LocalNetworkState.DENIED)
     assertEquals(viewer(ViewerReason.LOCAL_NETWORK_DENIED), decision())
@@ -94,7 +94,7 @@ class DirectPathModelTest {
   @Test fun theHubSayingHomeProbesOnceAndAPassedProbeIsTheDirectPath() {
     ready(HubGate.HOME)
     assertEquals(PathDecision.Probe, decision())
-    model.probeSucceeded("z-arch", model.epoch, IdentityKind.CURRENT, "fp")
+    model.probeSucceeded(route, model.epoch, IdentityKind.CURRENT, "fp")
     assertEquals(PathDecision.Direct(IdentityKind.CURRENT), decision())
   }
 
@@ -108,7 +108,7 @@ class DirectPathModelTest {
 
   @Test fun aFailedProbeKeepsTheViewerHostForSixtySecondsThenTriesAgain() {
     ready()
-    model.probeFailed("z-arch", model.epoch, FailureKind.TIMEOUT, "slow")
+    model.probeFailed(route, model.epoch, FailureKind.TIMEOUT, "slow")
     assertEquals(viewer(ViewerReason.PROBE_FAILED), decision())
     now += 59_999
     assertEquals(viewer(ViewerReason.PROBE_FAILED), decision())
@@ -118,11 +118,11 @@ class DirectPathModelTest {
 
   @Test fun aNetworkChangeForgetsTheGateTheProbesAndTheFailureCache() {
     ready()
-    model.probeFailed("z-arch", model.epoch, FailureKind.TIMEOUT, "slow")
+    model.probeFailed(route, model.epoch, FailureKind.TIMEOUT, "slow")
     model.networkChanged()
     assertEquals(HubGate.UNKNOWN, model.gate)
     assertEquals(PathDecision.Probe, decision())
-    model.probeSucceeded("z-arch", model.epoch, IdentityKind.CURRENT, null)
+    model.probeSucceeded(route, model.epoch, IdentityKind.CURRENT, null)
     model.networkChanged()
     assertEquals(PathDecision.Probe, decision())
   }
@@ -131,15 +131,15 @@ class DirectPathModelTest {
     ready()
     val started = model.epoch
     model.networkChanged()
-    model.probeSucceeded("z-arch", started, IdentityKind.CURRENT, null)
-    model.probeFailed("z-arch", started, FailureKind.TIMEOUT, "slow")
+    model.probeSucceeded(route, started, IdentityKind.CURRENT, null)
+    model.probeFailed(route, started, FailureKind.TIMEOUT, "slow")
     assertEquals(PathDecision.Probe, decision())
     assertNull(model.probe("z-arch"))
   }
 
   @Test fun trustExpiresAWeekAfterTheLastRefresh() {
     ready()
-    model.probeSucceeded("z-arch", model.epoch, IdentityKind.CURRENT, null)
+    model.probeSucceeded(route, model.epoch, IdentityKind.CURRENT, null)
     now = NOW + 7 * DAY - 1
     model.hubAnswered(HubGate.HOME, mapOf("z-arch" to route.copy(savedAt = now)))
     assertEquals(PathDecision.Direct(IdentityKind.CURRENT), decision())
@@ -152,7 +152,7 @@ class DirectPathModelTest {
 
   @Test fun aRouteExpiresAWeekAfterTheHubLastReportedIt() {
     ready()
-    model.probeSucceeded("z-arch", model.epoch, IdentityKind.CURRENT, null)
+    model.probeSucceeded(route, model.epoch, IdentityKind.CURRENT, null)
     now = NOW + 7 * DAY - 1
     model.trustRefreshed(trust(at = now))
     assertEquals(PathDecision.Direct(IdentityKind.CURRENT), decision())
@@ -164,7 +164,7 @@ class DirectPathModelTest {
 
   @Test fun aRouteTheHubStopsReportingIsKeptUntilItIsAWeekOld() {
     ready()
-    model.probeSucceeded("z-arch", model.epoch, IdentityKind.CURRENT, null)
+    model.probeSucceeded(route, model.epoch, IdentityKind.CURRENT, null)
     // The machine lost its tunnel, so the hub has no route for it, but it may still be home.
     model.hubAnswered(HubGate.HOME, emptyMap())
     assertEquals(PathDecision.Direct(IdentityKind.CURRENT), decision())
@@ -190,51 +190,75 @@ class DirectPathModelTest {
 
   @Test fun aMovedRouteNeedsANewProbe() {
     ready()
-    model.probeSucceeded("z-arch", model.epoch, IdentityKind.CURRENT, null)
+    model.probeSucceeded(route, model.epoch, IdentityKind.CURRENT, null)
     model.hubAnswered(HubGate.HOME, mapOf("z-arch" to route.copy(address = "192.168.2.99")))
     assertEquals(PathDecision.Probe, decision())
   }
 
+  @Test fun aLateSuccessDoesNotSelectAMovedRoute() {
+    ready()
+    val started = model.epoch
+    model.hubAnswered(HubGate.HOME, mapOf(route.machine to route.copy(port = route.port + 1)))
+    assertFalse(model.probeSucceeded(route, started, IdentityKind.CURRENT, null))
+    assertEquals(PathDecision.Probe, decision())
+  }
+
+  @Test fun aLateTimeoutDoesNotHoldBackAMovedRoute() {
+    ready()
+    val started = model.epoch
+    model.hubAnswered(HubGate.HOME, mapOf(route.machine to route.copy(port = route.port + 1)))
+    assertFalse(model.probeFailed(route, started, FailureKind.TIMEOUT, "slow"))
+    assertEquals(PathDecision.Probe, decision())
+  }
+
+  @Test fun refreshingTheSameRouteKeepsAnInFlightCheck() {
+    ready()
+    val started = model.epoch
+    model.hubAnswered(HubGate.HOME, mapOf(route.machine to route.copy(savedAt = ++now)))
+    assertTrue(model.probeSucceeded(route, started, IdentityKind.CURRENT, null))
+    assertEquals(PathDecision.Direct(IdentityKind.CURRENT), decision())
+  }
+
   @Test fun aNewCaRevisionOrARevokedLeafNeedsANewProbe() {
     ready()
-    model.probeSucceeded("z-arch", model.epoch, IdentityKind.CURRENT, "leaf")
+    model.probeSucceeded(route, model.epoch, IdentityKind.CURRENT, "leaf")
     model.trustRefreshed(trust(revision = "r1"))
     assertEquals(PathDecision.Direct(IdentityKind.CURRENT), decision())
     model.trustRefreshed(trust(revision = "r2"))
     assertEquals(PathDecision.Probe, decision())
-    model.probeSucceeded("z-arch", model.epoch, IdentityKind.CURRENT, "leaf")
+    model.probeSucceeded(route, model.epoch, IdentityKind.CURRENT, "leaf")
     model.trustRefreshed(trust(revision = "r2", revoked = setOf("leaf")))
     assertEquals(PathDecision.Probe, decision())
   }
 
   @Test fun theIdentityThatPassedTheProbeIsTheOneThePathUses() {
     ready()
-    model.probeSucceeded("z-arch", model.epoch, IdentityKind.PREVIOUS, null)
+    model.probeSucceeded(route, model.epoch, IdentityKind.PREVIOUS, null)
     assertEquals(PathDecision.Direct(IdentityKind.PREVIOUS), decision())
   }
 
   @Test fun aRequestThatBrokeOnTheDirectPathSendsTheMachineToTheViewerHost() {
     ready()
-    model.probeSucceeded("z-arch", model.epoch, IdentityKind.CURRENT, null)
+    model.probeSucceeded(route, model.epoch, IdentityKind.CURRENT, null)
     model.directBroke("z-arch", FailureKind.UNREACHABLE, "reset")
     assertEquals(viewer(ViewerReason.PROBE_FAILED), decision())
   }
 
   @Test fun onlyCertificateAndAuthorizationFailuresAreShownAndAPassedProbeClearsThem() {
     ready()
-    model.probeFailed("z-arch", model.epoch, FailureKind.TIMEOUT, "slow")
+    model.probeFailed(route, model.epoch, FailureKind.TIMEOUT, "slow")
     assertNull(model.shownFailure("z-arch"))
-    model.probeFailed("z-arch", model.epoch, FailureKind.CERTIFICATE, "wrong identity")
+    model.probeFailed(route, model.epoch, FailureKind.CERTIFICATE, "wrong identity")
     assertEquals(FailureKind.CERTIFICATE, model.shownFailure("z-arch")?.kind)
-    model.probeFailed("z-arch", model.epoch, FailureKind.AUTHORIZATION, "refused")
+    model.probeFailed(route, model.epoch, FailureKind.AUTHORIZATION, "refused")
     assertEquals(FailureKind.AUTHORIZATION, model.shownFailure("z-arch")?.kind)
-    model.probeSucceeded("z-arch", model.epoch, IdentityKind.CURRENT, null)
+    model.probeSucceeded(route, model.epoch, IdentityKind.CURRENT, null)
     assertNull(model.shownFailure("z-arch"))
   }
 
   @Test fun aShownFailureOutlivesTheFailureCacheAndTheNetwork() {
     ready()
-    model.probeFailed("z-arch", model.epoch, FailureKind.CERTIFICATE, "revoked")
+    model.probeFailed(route, model.epoch, FailureKind.CERTIFICATE, "revoked")
     now += 61_000
     model.networkChanged()
     assertNotNull(model.shownFailure("z-arch"))
@@ -249,7 +273,7 @@ class DirectPathModelTest {
         "z-mac" to route.copy(machine = "z-mac", agentIdentity = "agent-z-mac")
       )
     )
-    model.probeSucceeded("z-mac", model.epoch, IdentityKind.CURRENT, null)
+    model.probeSucceeded(model.routes.getValue("z-mac"), model.epoch, IdentityKind.CURRENT, null)
     assertEquals(PathDecision.Direct(IdentityKind.CURRENT), model.decision("z-mac"))
     assertEquals(PathDecision.Probe, decision())
     assertEquals(viewer(ViewerReason.NO_ROUTE), model.decision("devbox"))
@@ -266,7 +290,7 @@ class DirectPathModelTest {
 
   @Test fun aHubThatStopsAnsweringKeepsAHomeVerdictAndAPassedProbe() {
     ready(HubGate.HOME)
-    model.probeSucceeded("z-arch", model.epoch, IdentityKind.CURRENT, null)
+    model.probeSucceeded(route, model.epoch, IdentityKind.CURRENT, null)
     model.hubFailed()
     assertEquals(HubGate.HOME, model.gate)
     assertEquals(PathDecision.Direct(IdentityKind.CURRENT), decision())
@@ -277,7 +301,7 @@ class DirectPathModelTest {
     model.networkChanged()
     model.hubFailed()
     assertEquals(PathDecision.Probe, decision())
-    model.probeSucceeded("z-arch", model.epoch, IdentityKind.CURRENT, null)
+    model.probeSucceeded(route, model.epoch, IdentityKind.CURRENT, null)
     model.hubFailed()
     assertEquals(PathDecision.Direct(IdentityKind.CURRENT), decision())
   }
@@ -285,7 +309,7 @@ class DirectPathModelTest {
   @Test fun aFailedProbeInAnOutageIsCachedForSixtySecondsAndThenProbedAgain() {
     ready(HubGate.AWAY)
     model.hubFailed()
-    model.probeFailed("z-arch", model.epoch, FailureKind.UNREACHABLE, "no route to host")
+    model.probeFailed(route, model.epoch, FailureKind.UNREACHABLE, "no route to host")
     now += 59_999
     model.hubFailed()
     assertEquals(viewer(ViewerReason.PROBE_FAILED), decision())
@@ -297,18 +321,18 @@ class DirectPathModelTest {
 
   @Test fun aBrokenRequestOnAPathThatProbedWellEarlierIsProbedAgainAndKeepsTheDecision() {
     ready()
-    model.probeSucceeded("z-arch", model.epoch, IdentityKind.CURRENT, null)
+    model.probeSucceeded(route, model.epoch, IdentityKind.CURRENT, null)
     now += REPROBE_GAP_MS
     assertTrue(model.directBroke("z-arch", FailureKind.UNREACHABLE, "reset"))
     assertEquals(PathDecision.Direct(IdentityKind.CURRENT), decision())
     // The probe that follows decides: a failure is the cached one, a pass renews the decision.
-    model.probeFailed("z-arch", model.epoch, FailureKind.UNREACHABLE, "refused")
+    model.probeFailed(route, model.epoch, FailureKind.UNREACHABLE, "refused")
     assertEquals(viewer(ViewerReason.PROBE_FAILED), decision())
   }
 
   @Test fun aBrokenRequestRightAfterAPassedProbeIsAFailedProbe() {
     ready()
-    model.probeSucceeded("z-arch", model.epoch, IdentityKind.CURRENT, null)
+    model.probeSucceeded(route, model.epoch, IdentityKind.CURRENT, null)
     now += REPROBE_GAP_MS - 1
     assertFalse(model.directBroke("z-arch", FailureKind.UNREACHABLE, "reset"))
     assertEquals(viewer(ViewerReason.PROBE_FAILED), decision())
@@ -316,7 +340,7 @@ class DirectPathModelTest {
 
   @Test fun aCertificateOrAuthorizationFailureOnTheDirectPathIsDefinitive() {
     ready()
-    model.probeSucceeded("z-arch", model.epoch, IdentityKind.CURRENT, null)
+    model.probeSucceeded(route, model.epoch, IdentityKind.CURRENT, null)
     now += DAY
     assertFalse(model.directBroke("z-arch", FailureKind.AUTHORIZATION, "refused"))
     assertEquals(viewer(ViewerReason.PROBE_FAILED), decision())
