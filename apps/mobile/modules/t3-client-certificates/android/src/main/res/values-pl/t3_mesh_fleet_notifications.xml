@@ -1,0 +1,9 @@
+<resources>
+  <string name="t3_mesh_fleet_channel">Flota Mesh</string>
+  <string name="t3_mesh_fleet_down">Maszyny Mesh lub T3 są niedostępne</string>
+  <string name="t3_mesh_fleet_back">Maszyny Mesh są ponownie dostępne</string>
+  <string name="t3_mesh_fleet_alerts">Nowe alerty floty Mesh</string>
+  <string name="t3_mesh_fleet_device">Certyfikat urządzenia Mesh</string>
+  <string name="t3_mesh_fleet_reenroll">Otwórz Mesh, aby ponownie zarejestrować to urządzenie.</string>
+  <string name="t3_mesh_fleet_renewal_failed">Ostatnie sprawdzenie odnowienia certyfikatu nie powiodło się. Otwórz Mesh, aby poznać szczegóły.</string>
+</resources>
