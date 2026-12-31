@@ -50,7 +50,10 @@ function useMeshWidgetPath(fleet: MeshFleet | null, active: boolean) {
       .map(({ viewerOrigin }) => viewerOrigin)
       .sort()
       .join(" ") ?? "";
-  const [path, setPath] = useState<MeshWidgetPath>("unknown");
+  const [snapshot, setSnapshot] = useState<{
+    readonly originKey: string;
+    readonly path: MeshWidgetPath;
+  } | null>(null);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- native decides direct routes independently of the hub's fleet data
   useEffect(() => {
@@ -63,7 +66,13 @@ function useMeshWidgetPath(fleet: MeshFleet | null, active: boolean) {
       );
       latest = pending;
       void pending.then((statuses) => {
-        if (latest === pending) setPath(summarizeMeshWidgetPaths(statuses));
+        if (latest !== pending) return;
+        const path = summarizeMeshWidgetPaths(statuses);
+        setSnapshot((previous) =>
+          previous?.originKey === originKey && previous.path === path
+            ? previous
+            : { originKey, path },
+        );
       });
     };
     const subscription = onDirectChanged(({ origin }) => {
@@ -76,7 +85,7 @@ function useMeshWidgetPath(fleet: MeshFleet | null, active: boolean) {
     };
   }, [active, originKey]);
 
-  return originKey ? path : "unknown";
+  return snapshot?.originKey === originKey ? snapshot.path : "unknown";
 }
 
 function MeshFleetWidgetPublisher({

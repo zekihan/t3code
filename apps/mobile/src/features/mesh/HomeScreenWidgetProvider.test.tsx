@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   active: true,
   appListeners: new Set<() => void>(),
   fetch: vi.fn(),
+  status: vi.fn(),
   publish: vi.fn(),
   usage: vi.fn(),
   usageRefresh: vi.fn(),
@@ -51,6 +52,10 @@ vi.mock("./useMeshEnrollment", () => ({
 }));
 vi.mock("./meshNetwork", () => ({ watchFleetRefreshTriggers: () => () => undefined }));
 vi.mock("./meshHub", () => ({ fetchMeshFleet: mocks.fetch }));
+vi.mock("./meshDirect", () => ({
+  getDirectStatus: mocks.status,
+  onDirectChanged: () => ({ remove() {} }),
+}));
 vi.mock("./publishMeshFleetWidget", () => ({
   meshFleetWidgetEnabled: true,
   publishMeshFleetWidget: mocks.publish,
@@ -72,10 +77,41 @@ function setActive(value: boolean) {
 
 const emptyFleet = { kind: "ok", rttMs: 10, fleet: { callerPath: "OCI", machines: [] } } as const;
 
+it("does not publish the old fleet's path while reading a different set of machines", async () => {
+  vi.clearAllMocks();
+  mocks.active = true;
+  const answer = (name: string) => ({
+    ...emptyFleet,
+    fleet: parseMeshFleet({
+      machines: [{ name, viewerUrl: `https://t3.${name}.mesh.noqer.com` }],
+    }),
+  });
+  mocks.fetch.mockResolvedValueOnce(answer("first")).mockResolvedValueOnce(answer("second"));
+  const pending = Promise.withResolvers<{ path: string }>();
+  mocks.status.mockImplementation((origin: string) =>
+    origin === "https://t3.first.mesh.noqer.com"
+      ? Promise.resolve({ path: "direct" })
+      : pending.promise,
+  );
+  const root = createRoot(document.createElement("div"));
+  try {
+    await act(async () => root.render(<HomeScreenWidgetProvider>{null}</HomeScreenWidgetProvider>));
+    expect(mocks.publish.mock.lastCall?.[0].path).toBe("Direct at home");
+    await act(async () => setActive(false));
+    await act(async () => setActive(true));
+    expect(mocks.publish.mock.lastCall?.[0].path).toBe("Connection path unknown");
+    await act(async () => pending.resolve({ path: "viewer" }));
+    expect(mocks.publish.mock.lastCall?.[0].path).toBe("Via viewer");
+  } finally {
+    act(() => root.unmount());
+  }
+});
+
 it("publishes the shared fleet on refresh and foreground, and leaves the snapshot alone in the background", async () => {
   vi.clearAllMocks();
   mocks.active = true;
   mocks.fetch.mockResolvedValue(emptyFleet);
+  mocks.status.mockResolvedValue(null);
   const stopRefresh = installHomeScreenWidgetRefresh();
   const root = createRoot(document.createElement("div"));
   let refresh = () => Promise.resolve();
