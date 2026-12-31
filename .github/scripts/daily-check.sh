@@ -7,7 +7,7 @@
 # The release run's title is "Release <commit>" (run-name), which is how an
 # existing run is matched to a commit.
 set -euo pipefail
-here="$(dirname "${BASH_SOURCE[0]}")"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib.sh
 source "$here/lib.sh"
 

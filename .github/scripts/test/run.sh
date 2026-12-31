@@ -324,6 +324,8 @@ chmod +x "$stub/gh"
 export STUB_LOG="$tmp/gh.log" STUB_TIP="$tip" GH_REPO=r
 run_daily_at() { git -C "$fk" update-ref refs/heads/candidate "$(git -C "$fk" rev-parse "$1")"; run_daily; }
 run_daily() { : >"$STUB_LOG"; PATH="$stub:$PATH" "$S/daily-check.sh" 2>&1; }
+out="$(cd "$T/../../.." && DRY_RUN=1 PATH="$stub:$PATH" .github/scripts/daily-check.sh 2>&1)"
+grep -q "would dispatch release.yml for $tip" <<<"$out" && ok || bad "daily: relative workflow invocation" "$out"
 out="$(run_daily)"; grep -q 'dispatching release.yml' <<<"$out" && grep -q "workflow run release.yml --repo r --ref main -f commit=$tip" "$STUB_LOG" && ok || bad "daily: dispatches" "$out"
 out="$(STUB_STATUS=identical run_daily)"; grep -q 'nothing to build' <<<"$out" && ! grep -q 'workflow run' "$STUB_LOG" && ok || bad "daily: identical" "$out"
 out="$(STUB_STATUS=behind run_daily)"; grep -q 'nothing to build' <<<"$out" && ! grep -q 'workflow run' "$STUB_LOG" && ok || bad "daily: behind" "$out"
