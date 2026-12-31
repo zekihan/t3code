@@ -28,7 +28,7 @@ count=0
 for name in "${!direct[@]}"; do
   [[ $name =~ $RE_NIGHTLY_TAG ]] || continue
   sha="${peeled[$name]:-${direct[$name]}}"
-  git cat-file -e "$sha^{commit}" 2>/dev/null || continue
+  GIT_NO_LAZY_FETCH=1 git cat-file -e "$sha^{commit}" 2>/dev/null || continue
   git update-ref "refs/upstream-tags/$name" "$sha"
   count=$((count + 1))
 done

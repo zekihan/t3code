@@ -96,6 +96,15 @@ expect_out "upstream-tags: keeps only nightlies present locally, peels annotated
   $'refs/upstream-tags/v0.2.0-nightly.20261201.10\nrefs/upstream-tags/v0.2.0-nightly.20261201.11' \
   git for-each-ref --format='%(refname)' refs/upstream-tags
 expect_fail "upstream-tags: unreachable upstream" "ls-remote|does not appear|fatal" "$S/fetch-upstream-tags.sh" "$tmp/nonexistent"
+git -C "$up" config uploadpack.allowFilter true
+git -C "$up" branch earlier HEAD~1
+git clone -q --no-tags --single-branch -b earlier --filter=blob:none --no-checkout "file://$up" "$tmp/partialclone"
+cd "$tmp/partialclone" || exit 1
+expect_out "upstream-tags: skips absent commits in a partial clone" "recorded 2 upstream nightly tags" \
+  "$S/fetch-upstream-tags.sh" "$up"
+newer="$(git -C "$up" rev-parse HEAD)"
+expect_out "upstream-tags: lookup leaves the newer nightly unfetched" "$newer missing" \
+  env GIT_NO_LAZY_FETCH=1 git cat-file --batch-check <<<"$newer"
 cd "$T" || exit 1
 
 # ---- compute-version --------------------------------------------------------
