@@ -9,6 +9,10 @@ message recorded by T3.
 
 ## Build and run
 
+Each run extracts the selected revisions into a fresh directory, even when
+reusing the rig's scratch directory. Run `bash scripts/emulator-rig/test.sh`
+to check source preparation offline without a build or emulator.
+
 Use the versions from the fork's release workflow. Prepare a separate candidate
 checkout or extract the app stack with `git archive origin/candidate`; the
 default branch contains only the fork's operational files. Stop the AVD before

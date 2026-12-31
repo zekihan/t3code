@@ -43,7 +43,7 @@ case "$1 $2" in
 "api repos/fixture/compare/mesh...candidate") echo diverged ;;
 "api --paginate") ;;
 "run list") echo '[]' ;;
-"workflow run") ;;
+"workflow run") if [[ -n ${GH_RUN_OUTPUT:-} ]]; then echo "$GH_RUN_OUTPUT"; fi ;;
 *) echo "unexpected gh call: $*" >&2; exit 1 ;;
 esac
 EOF
@@ -188,6 +188,60 @@ check 'status' rebased "$(field .status)"
 check 'no upstream workflows (edited or new)' '' "$(git -C "$W/origin.git" ls-tree -r --name-only candidate | grep '^.github/workflows' || true)"
 check 'three commits replayed' 3 "$(field '.applied | length')"
 check 'dispatched' 1 "$(dispatches)"
+
+echo "== upstream replaced all workflows before replay"
+world
+(
+	cd "$W/up"
+	git rm -q .github/workflows/ci.yml
+	mkdir -p .github/workflows
+	echo 'name: replacement' >.github/workflows/new.yml
+	git add -A && git commit -q -m 'Replace workflow'
+	git tag "$NEW"
+)
+run
+check 'exit 0' 0 "$code"
+check 'new nightly stays the stack base' "$(git -C "$W/up" rev-parse "$NEW")" "$(oref candidate~3)"
+check 'first patch removes the replacement workflow' 'Remove upstream workflows' "$(subjects candidate~2 1)"
+check 'no replacement workflow left' '' "$(git -C "$W/origin.git" ls-tree -r --name-only candidate .github/workflows)"
+
+echo "== workflow removal survives a nightly with no workflows"
+world
+git -C "$W/up" rm -q .github/workflows/ci.yml
+git -C "$W/up" commit -qm 'Retire CI'
+git -C "$W/up" tag "$NEW"
+run
+check 'empty first patch retained' 'Remove upstream workflows' "$(subjects candidate~2 1)"
+up_commit 'Restore CI' 'name: new' .github/workflows/new.yml v0.1.11-nightly.20261117.4839
+run
+check 'can replay the empty first patch' 0 "$code"
+check 'next nightly stays the base' "$(git -C "$W/up" rev-parse HEAD)" "$(oref candidate~3)"
+check 'first patch removes restored workflows' '' "$(git -C "$W/origin.git" ls-tree -r --name-only candidate .github/workflows)"
+
+echo "== an equivalent upstream change drops just the redundant patch"
+world
+up_commit 'Equivalent change' mtls modules/mtls.txt "$NEW"
+run
+check 'exit 0' 0 "$code"
+check 'only actual commits reported' 'Remove upstream workflows|App identity' "$(field '.applied | map(.subject) | join("|")')"
+check 'new stack has two commits' "$(git -C "$W/up" rev-parse "$NEW")" "$(oref candidate~2)"
+
+echo "== a local cherry-pick error leaves candidate alone"
+world
+up_commit 'Nightly 4838' x src/n.txt "$NEW"
+before=$(oref candidate)
+cat >"$W/clone/.git/hooks/prepare-commit-msg" <<'EOF'
+#!/usr/bin/env bash
+echo 'Cannot prepare commit message' >&2
+exit 1
+EOF
+chmod +x "$W/clone/.git/hooks/prepare-commit-msg"
+run
+check 'ordinary error exit' 1 "$code"
+check_true 'reports the cherry-pick error' grep -q 'Cannot prepare commit message' "$W/stderr"
+check 'candidate untouched after local error' "$before" "$(oref candidate)"
+check 'no dispatch after local error' 0 "$(dispatches)"
+check 'failed worktree removed' 1 "$(git -C "$W/clone" worktree list | wc -l)"
 
 echo "== real conflict: partial push, exit 3, report"
 world
@@ -343,8 +397,10 @@ world
 	git checkout -q main
 )
 before=$(oref candidate)
-run
+GH_RUN_OUTPUT='Requested workflow run' run
 check 'exit 0' 0 "$code"
+check 'stdout is the JSON report' dispatched "$(field .status)"
+check_true 'dispatch output goes to stderr' grep -q 'Requested workflow run' "$W/stderr"
 check 'candidate not rewritten' "$before" "$(oref candidate)"
 check 'dispatch for candidate tip' "workflow run release.yml --ref main -f commit=$before" "$(glog | grep '^workflow run')"
 

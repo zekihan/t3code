@@ -115,7 +115,7 @@ manifest() {
   # declaring it below 37 withdraws the implicit grant: either mismatch breaks LAN access.
   if [[ -n ${TARGET_SDK:-} ]]; then
     local local_network=false
-    if grep -qP '^\d+\t/manifest/uses-permission\t.*\tandroid:name=android\.permission\.ACCESS_LOCAL_NETWORK(\t|$)' <<<"$flat"; then
+    if elem_has "$flat" /manifest/uses-permission "android:name=android.permission.ACCESS_LOCAL_NETWORK"; then
       local_network=true
     fi
     if ((TARGET_SDK >= 37)) && ! $local_network; then

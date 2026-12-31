@@ -7,7 +7,7 @@
 # The release run's title is "Release <commit>" (run-name), which is how an
 # existing run is matched to a commit.
 set -euo pipefail
-here="$(dirname "${BASH_SOURCE[0]}")"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib.sh
 source "$here/lib.sh"
 
@@ -30,8 +30,7 @@ if ((open_prs > 0)); then
   exit 0
 fi
 
-releases="$(gh api --paginate "repos/$repo/releases?per_page=100" \
-  --jq '.[] | {tag_name, target_commitish, body: (.body // "")}')"
+releases="$("$here/release-info.sh" list "$repo")"
 if jq -se --arg c "$tip" 'any(.[]; .target_commitish == $c or (.body | test("(?m)^t3mesh-commit: " + $c + "\\s*$")))' <<<"$releases" >/dev/null; then
   echo "a release already exists for $tip"
   exit 0
