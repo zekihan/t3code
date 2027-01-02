@@ -66,7 +66,8 @@ async function openSocket(
       Effect.flatMap((context) =>
         Effect.gen(function* () {
           const resolver = yield* ConnectionResolver;
-          return yield* resolver.prepare(selected);
+          const socket = yield* resolver.prepare(selected);
+          return yield* "withTicket" in socket ? socket.withTicket : Effect.succeed(socket);
         }).pipe(Effect.provide(context)),
       ),
       Effect.timeout("12 seconds"),
