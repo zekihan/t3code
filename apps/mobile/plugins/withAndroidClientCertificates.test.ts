@@ -1,3 +1,4 @@
+import * as NodeFS from "node:fs";
 import * as NodeModule from "node:module";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -74,4 +75,15 @@ describe("Android certificate startup prebuild", () => {
   ])("rejects a template where the reassert cannot follow Expo start-up", (source) => {
     expect(() => reassertCertificateTransport(source)).toThrow(/reassert/);
   });
+});
+
+it("gives the app's native WebSocket React Native's client, which presents the certificate", () => {
+  const module = NodeFS.readFileSync(
+    new URL(
+      "../modules/t3-web-socket/android/src/main/java/expo/modules/t3websocket/T3WebSocketModule.kt",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  expect(module).toContain("builder = OkHttpClientProvider.getOkHttpClient().newBuilder()");
 });
