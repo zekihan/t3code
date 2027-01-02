@@ -42,6 +42,7 @@ import { pairRouteDirectly } from "../../connection/onboarding";
 import { environmentPresentations } from "../../state/presentation";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useRemoteConnections } from "../../state/use-remote-environment-registry";
+import { ClientCertificateField } from "../mesh/ClientCertificateField";
 import { useReasonAlert } from "./components/ProblemRow";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { SettingsSection } from "./components/SettingsSection";
@@ -216,6 +217,12 @@ function Route(props: {
             }
           />
         </SettingsSection>
+        {route.target._tag === "RelayConnectionTarget" ? null : (
+          <ClientCertificateField
+            host={editable ? (draft ?? saved) : saved}
+            disabled={busy !== null}
+          />
+        )}
         {canPair ? (
           <SettingsSection
             footer={gt`Pair directly to keep working on this route when T3 Connect is down.`}
