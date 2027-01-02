@@ -45,6 +45,7 @@ import { useEnvironmentQuery } from "../../state/query";
 import { useEnvironmentScope } from "../../state/session";
 import { useRemoteConnections } from "../../state/use-remote-environment-registry";
 import { useConnectionDiagnosis } from "../connection/ConnectionDiagnosisDetails";
+import { CertificateProblemRow, useEnvironmentReachProblem } from "../mesh/EnvironmentCertificate";
 import { MeshConnectionDetails } from "../mesh/MeshConnectionDetails";
 import { useReasonAlert } from "./components/ProblemRow";
 import { SettingsScreen } from "./components/SettingsScreen";
@@ -94,6 +95,12 @@ function Environment({ presentation }: { readonly presentation: EnvironmentPrese
   const access = useEnvironmentAccess(environmentId, presentation);
   const { connected } = access;
   const { state, diagnosis } = useConnectionDiagnosis(environmentId, presentation);
+  const displayUrl = connectionCatalogDisplayUrl(entry) ?? "";
+  const { certificateProblem, explain } = useEnvironmentReachProblem(
+    environmentId,
+    displayUrl,
+    access.actions.enabled,
+  );
   const mcpUrl = useEnvironmentMcpUrl(presentation, connected);
   const {
     view: update,
@@ -185,7 +192,8 @@ function Environment({ presentation }: { readonly presentation: EnvironmentPrese
     else check?.();
   };
 
-  const error = connectionErrorText(connection, m);
+  const errorText = connectionErrorText(connection, m);
+  const error = errorText === null ? null : explain(errorText, connection.error);
   const unsupported = connection.phase === "unsupported" && !outdated;
   const awaitingApproval = entry.enabled && connection.awaitingApproval === true;
   const freeze = connected ? hostFreezeNotice(label, serverConfig?.lastEventLoopStall, m) : null;
@@ -203,13 +211,22 @@ function Environment({ presentation }: { readonly presentation: EnvironmentPrese
       />,
     );
   }
-  if (diagnosis !== null && !outdated && !awaitingApproval) {
+  if (certificateProblem !== null) {
+    problemRows.push(
+      <CertificateProblemRow
+        key="certificate"
+        problem={certificateProblem}
+        url={displayUrl}
+        onSelected={() => connections.onReconnectEnvironment(environmentId)}
+      />,
+    );
+  } else if (diagnosis !== null && !outdated && !awaitingApproval) {
     problemRows.push(
       <ListRow
         key="diagnosis"
         icon="exclamationmark.triangle"
         label={gt`What went wrong`}
-        description={diagnosis.headline}
+        description={explain(diagnosis.headline, connection.error)}
         oneLine
         onPress={() => navigation.navigate("SettingsEnvironmentDiagnosis", { environmentId })}
       />,
@@ -329,7 +346,7 @@ function Environment({ presentation }: { readonly presentation: EnvironmentPrese
           }
           onAdd={() => navigation.navigate("SettingsEnvironmentNew", { routeFor: environmentId })}
         />
-        <MeshConnectionDetails displayUrl={connectionCatalogDisplayUrl(entry) ?? ""} />
+        <MeshConnectionDetails displayUrl={displayUrl} />
         {connected && (offersLinks || update.version !== null) ? (
           <SettingsSection separated>
             {offersLinks ? (

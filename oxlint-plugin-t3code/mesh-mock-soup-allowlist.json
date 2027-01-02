@@ -1,4 +1,5 @@
 [
+  "apps/mobile/src/features/mesh/EnvironmentCertificate.test.tsx",
   "apps/mobile/src/features/mesh/HomeScreenWidgetProvider.test.tsx",
   "apps/mobile/src/features/mesh/MeshConnectionDetails.test.tsx",
   "apps/mobile/src/features/mesh/MeshDiagnosticsView.test.tsx",

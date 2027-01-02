@@ -33,6 +33,7 @@ import type { ConnectedEnvironmentSummary } from "../../state/remote-runtime-typ
 import { serverEnvironment } from "../../state/server";
 import { ConnectionStatusDot } from "../connection/ConnectionStatusDot";
 import type { RelayEnvironmentView } from "../connection/useConnectionController";
+import { useEnvironmentReachProblem } from "../mesh/EnvironmentCertificate";
 import { ThreadSwipeable } from "../home/thread-swipe-actions";
 import { useEnvironmentAccess, useEnvironmentActions } from "./environmentActions";
 
@@ -102,7 +103,12 @@ export function EnvironmentListRow(props: {
   const freeze = access.connected
     ? hostFreezeNotice(label, serverConfig?.lastEventLoopStall, m)
     : null;
-  const line: EnvironmentStatusLine =
+  const { certificateProblem, explain } = useEnvironmentReachProblem(
+    environmentId,
+    environment.displayUrl,
+    access.actions.enabled,
+  );
+  const upstreamLine: EnvironmentStatusLine =
     presentation?.entry.serverUpdateRequired === true && !off
       ? { text: gt`Update required`, tone: "warning" }
       : freeze !== null
@@ -119,6 +125,12 @@ export function EnvironmentListRow(props: {
             access.route,
             m,
           );
+  const line: EnvironmentStatusLine =
+    certificateProblem !== null
+      ? { text: certificateProblem, tone: "danger" }
+      : upstreamLine.tone === "danger"
+        ? { ...upstreamLine, text: explain(upstreamLine.text, environment.connectionError) }
+        : upstreamLine;
   const run = (action: EnvironmentAction) => runAction(action, environmentId, { onRename: onOpen });
   const swipeAction = (action: EnvironmentAction) => {
     const title =
