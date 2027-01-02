@@ -1,7 +1,9 @@
 package expo.modules.t3websocket
 
+import com.facebook.react.modules.network.OkHttpClientProvider
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import okhttp3.CookieJar
 import okhttp3.OkHttpClient
 
 /**
@@ -9,7 +11,10 @@ import okhttp3.OkHttpClient
  * every address it dials, which loads WebView first, and cannot cancel a socket that is connecting.
  */
 class T3WebSocketModule : Module() {
-  private val sockets = Sockets { event, body -> sendEvent(event, body) }
+  // React Native's client, like its own WebSocket uses: the fork's client certificate comes with it.
+  private val sockets = Sockets(
+    builder = OkHttpClientProvider.getOkHttpClient().newBuilder().cookieJar(CookieJar.NO_COOKIES)
+  ) { event, body -> sendEvent(event, body) }
 
   override fun definition() = ModuleDefinition {
     Name("T3WebSocket")

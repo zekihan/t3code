@@ -26,6 +26,7 @@ private fun isSendable(code: Int) = code in 1000..1003 || code in 1007..1014 || 
  */
 internal class Sockets(
   handshakeTimeoutMs: Long = HANDSHAKE_TIMEOUT_MS,
+  builder: OkHttpClient.Builder = OkHttpClient.Builder(),
   /** Runs under the lock, so that no event is on its way once [destroy] returns. */
   private val emit: (event: String, body: Map<String, Any?>) -> Unit
 ) {
@@ -40,7 +41,7 @@ internal class Sockets(
   private var nextId = 1
   private var destroyed = false
 
-  private val client = OkHttpClient.Builder()
+  private val client = builder
     // An open socket keeps its place in the dispatcher, and one past the limit would wait for a
     // place with no timeout. The limit per host does not count sockets.
     .dispatcher(Dispatcher().apply { maxRequests = Int.MAX_VALUE })
